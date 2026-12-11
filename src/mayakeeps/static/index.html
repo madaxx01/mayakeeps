@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="antigravity">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#10141d" />
+<title>MayaKeeps — AI Journal &amp; CiteMem Memory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root, [data-theme="warm"] {
+    color-scheme: dark;
+    --bg: #15110f;
+    --app: #1a1614;
+    --panel: #1f1a16;
+    --panel-2: #2a221d;
+    --rule: #2e2622;
+    --rule-2: #38302a;
+    --ink: #f3ece5;
+    --ink-dim: #9a9088;
+    --accent: #d4a574;
+    --accent-2: #c98f54;
+    --accent-soft: #3a312a;
+    --send-ink: #1f1611;
+    --avatar-bg: radial-gradient(circle at 32% 30%, #e6bd8e, #c98f54);
+    --avatar-ink: #231711;
+    --pill-bg: #2a2018;
+    --pill-border: #3a2c1f;
+    --pill-ink: #b89b7d;
+    --green: #7fae7a;
+    --red: #d98a6a;
+    --blue: #7ab0e8;
+    --radius: 14px;
+  }
+  [data-theme="antigravity"] {
+    color-scheme: dark;
+    --bg: #0b0e14;
+    --app: #10141d;
+    --panel: #151b26;
+    --panel-2: #1c2433;
+    --rule: #21293a;
+    --rule-2: #2c374d;
+    --ink: #e6edf3;
+    --ink-dim: #8b9bb4;
+    --accent: #7aa2f7;
+    --accent-2: #5a8dee;
+    --accent-soft: #1f2b3f;
+    --send-ink: #0b0e14;
+    --avatar-bg: radial-gradient(circle at 32% 30%, #89b4fa, #6366f1);
+    --avatar-ink: #0b0e14;
+    --pill-bg: #172236;
+    --pill-border: #253859;
+    --pill-ink: #89b4fa;
+    --green: #4fd6be;
+    --red: #f0a78d;
+    --blue: #89b4fa;
+  }
+  [data-theme="midnight"] {
+    color-scheme: dark;
+    --bg: #0d0b14;
+    --app: #13101c;
+    --panel: #191526;
+    --panel-2: #221c33;
+    --rule: #262038;
+    --rule-2: #332b4a;
+    --ink: #ede8f5;
+    --ink-dim: #988eb0;
+    --accent: #b497ff;
+    --accent-2: #9575f5;
+    --accent-soft: #282040;
+    --send-ink: #110d19;
+    --avatar-bg: radial-gradient(circle at 32% 30%, #c4b5fd, #8b5cf6);
+    --avatar-ink: #110d19;
+    --pill-bg: #211936;
+    --pill-border: #362956;
+    --pill-ink: #c4b5fd;
+    --green: #56d4bc;
+    --red: #f0a1b5;
+    --blue: #b497ff;
+  }
+  [data-theme="paper"] {
+    color-scheme: light;
+    --bg: #ebe5dc;
+    --app: #f7f3ec;
+    --panel: #efe9df;
+    --panel-2: #e6dfd3;
+    --rule: #ddd4c6;
+    --rule-2: #cfc4b4;
+    --ink: #26201b;
+    --ink-dim: #6e6359;
+    --accent: #a6632b;
+    --accent-2: #8f511e;
+    --accent-soft: #e2d8c9;
+    --send-ink: #fbf8f4;
+    --avatar-bg: radial-gradient(circle at 32% 30%, #d49b63, #9c622c);
+    --avatar-ink: #fbf8f4;
+    --pill-bg: #e3d7c6;
+    --pill-border: #cbbba4;
+    --pill-ink: #7d4e24;
+    --green: #4d8549;
+    --red: #9c4028;
+    --blue: #3b6ea5;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  body { display: flex; flex-direction: column; background: radial-gradient(ellipse 90% 45% at 50% -10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%), var(--app); }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 18px; border-bottom: 1px solid var(--rule);
+    background: color-mix(in srgb, var(--panel) 88%, transparent);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%; background: var(--avatar-bg);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Spectral', Georgia, serif; font-weight: 600; color: var(--avatar-ink);
+    font-size: 17px; flex-shrink: 0;
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  .brand h1 { margin: 0; font-family: 'Spectral', Georgia, serif; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .pill {
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    background: var(--pill-bg); color: var(--pill-ink); border: 1px solid var(--pill-border);
+    font-weight: 600;
+  }
+  .pill.green { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); border-color: color-mix(in srgb, var(--green) 35%, transparent); }
+  .pill.red { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); border-color: color-mix(in srgb, var(--red) 35%, transparent); }
+  .pill.blue { background: color-mix(in srgb, var(--blue) 16%, transparent); color: var(--blue); border-color: color-mix(in srgb, var(--blue) 35%, transparent); }
+
+  nav { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+  button, .nav-link, #theme-select {
+    background: var(--panel-2); color: var(--ink); border: 1px solid var(--rule-2);
+    border-radius: 10px; padding: 7px 12px; font-size: 13px; cursor: pointer;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    font-family: inherit;
+  }
+  button:hover, .nav-link:hover, #theme-select:hover { border-color: var(--accent-2); }
+  button.primary { background: var(--accent); color: var(--send-ink); border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.danger { color: var(--red); }
+  button.small { padding: 4px 8px; font-size: 12px; border-radius: 7px; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  #theme-select { padding: 6px 10px; font-size: 12.5px; }
+
+  main { flex: 1; display: flex; flex-direction: column; max-width: 860px; width: 100%; margin: 0 auto; overflow: hidden; }
+  #chat-log { flex: 1; overflow-y: auto; padding: 20px 18px; display: flex; flex-direction: column; gap: 14px; }
+
+  .msg { max-width: 84%; padding: 12px 16px; border-radius: var(--radius); line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-size: 15px; }
+  .msg.user { align-self: flex-end; background: var(--accent-soft); border: 1px solid var(--rule-2); }
+  .msg.assistant { align-self: flex-start; background: var(--panel); border: 1px solid var(--rule); }
+  .msg.system-note { align-self: center; font-size: 12px; color: var(--ink-dim); background: transparent; border: none; padding: 4px 8px; }
+  .msg a { color: var(--accent); }
+  .msg img { max-width: 100%; border-radius: 10px; margin-top: 8px; display: block; }
+  .msg code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
+
+  .onboarding-card {
+    margin: 24px auto; max-width: 560px; width: 100%;
+    background: var(--panel); border: 1px solid var(--rule); border-radius: 18px;
+    padding: 24px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .onboarding-card h2 { margin: 0; font-size: 22px; }
+  .onboarding-card p { margin: 0; color: var(--ink-dim); line-height: 1.5; font-size: 14px; }
+  .setup-box { background: var(--panel-2); border: 1px solid var(--rule); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  input, select, textarea {
+    background: var(--bg); color: var(--ink); border: 1px solid var(--rule);
+    border-radius: 10px; padding: 9px 12px; font-size: 14px; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+  .composer {
+    padding: 12px 18px 16px; border-top: 1px solid var(--rule); background: var(--panel);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .composer-row { display: flex; gap: 8px; align-items: flex-end; }
+  #msg-input { flex: 1; resize: none; min-height: 44px; max-height: 160px; }
+  .draft-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-size: 12px; background: var(--panel-2); border: 1px solid var(--rule); padding: 3px 8px; border-radius: 8px; }
+
+  .approval-card {
+    align-self: flex-start; max-width: 90%; background: var(--panel-2);
+    border: 1px solid var(--accent); border-radius: var(--radius); padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 8px; font-size: 13px;
+  }
+  .approval-card pre { margin: 0; background: var(--bg); padding: 8px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+
+  /* Drawers / Modals */
+  .drawer-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none;
+    justify-content: flex-end; z-index: 50;
+  }
+  .drawer-backdrop.open { display: flex; }
+  .drawer {
+    width: min(560px, 100vw); height: 100%; background: var(--panel);
+    border-left: 1px solid var(--rule); display: flex; flex-direction: column;
+  }
+  .drawer-head {
+    padding: 16px 18px; border-bottom: 1px solid var(--rule);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .drawer-head h2 { margin: 0; font-size: 17px; }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+  .stat { background: var(--panel-2); border: 1px solid var(--rule); border-radius: 10px; padding: 10px; }
+  .stat .k { font-size: 11px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat .v { font-size: 18px; font-weight: 650; margin-top: 2px; }
+
+  .fact-card {
+    background: var(--panel-2); border: 1px solid var(--rule); border-radius: 12px;
+    padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .fact-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .fact-key { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: var(--accent); font-weight: 600; }
+  .fact-quote {
+    margin: 0; padding: 8px 10px; border-left: 3px solid var(--accent);
+    background: color-mix(in srgb, var(--bg) 65%, transparent); border-radius: 0 8px 8px 0;
+    font-size: 13px; color: var(--ink); line-height: 1.45;
+  }
+  .fact-meta { font-size: 11px; color: var(--ink-dim); display: flex; gap: 10px; flex-wrap: wrap; }
+  .history-list { border-top: 1px solid var(--rule); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+  .history-item { padding: 6px 8px; background: var(--bg); border-radius: 8px; }
+
+  .voice-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 14px; background: rgba(111,191,138,0.12); border-bottom: 1px solid rgba(111,191,138,0.3);
+    font-size: 13px;
+  }
+  .voice-banner.active { display: flex; }
+  .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
+  .tabs button.active { border-color: var(--accent); color: var(--accent); }
+  .muted { color: var(--ink-dim); font-size: 13px; }
+</style>
+<script>
+/* Restore theme before first paint. */
+function applyTheme(theme) {
+  if (["antigravity", "warm", "midnight", "paper"].indexOf(theme) === -1) theme = "antigravity";
+  document.documentElement.dataset.theme = theme;
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    var col = getComputedStyle(document.documentElement).getPropertyValue("--app").trim();
+    if (col) meta.content = col;
+  }
+  return theme;
+}
+var savedTheme = "antigravity";
+try { savedTheme = localStorage.getItem("mayakeeps_theme") || savedTheme; } catch (e) {}
+applyTheme(savedTheme);
+</script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="avatar">M</div>
+    <h1>MayaKeeps</h1>
+    <span class="pill" id="header-engine">CiteMem</span>
+    <span class="muted" id="header-model"></span>
+  </div>
+  <nav>
+    <select id="theme-select" aria-label="Color theme" title="Color theme">
+      <option value="antigravity">Antigravity</option>
+      <option value="warm">Warm</option>
+      <option value="midnight">Midnight</option>
+      <option value="paper">Paper</option>
+    </select>
+    <button id="btn-memory" title="Inspect quote-backed CiteMem memory">Memory</button>
+    <button id="btn-tasks" title="Todos, Habits &amp; Reminders">Tasks</button>
+    <a class="nav-link" href="/scrapbook/" title="Open Keepsake Illustrated Scrapbook">Scrapbook</a>
+    <button id="btn-usage">Usage</button>
+    <button id="btn-models">Models</button>
+    <button id="btn-end" title="End session, summarize, and drain CiteMem">End Session</button>
+  </nav>
+</header>
+
+<div class="voice-banner" id="voice-banner">
+  <div><strong>Live Voice ("Dots")</strong> — <span id="voice-status">Connecting...</span></div>
+  <button class="small danger" id="btn-voice-stop">Hang up</button>
+</div>
+
+<main>
+  <div id="chat-log"></div>
+
+  <div class="composer">
+    <div class="draft-chips" id="draft-chips"></div>
+    <div class="composer-row">
+      <input type="file" id="file-input" style="display:none" multiple />
+      <button id="btn-attach" title="Attach image, PDF, DOCX, or text">+</button>
+      <button id="btn-voice" title="Start OpenAI Realtime live voice">Voice</button>
+      <textarea id="msg-input" rows="1" placeholder="Write what's on your mind..."></textarea>
+      <button class="primary" id="btn-send">Send</button>
+    </div>
+  </div>
+</main>
+
+<!-- Memory Inspector Drawer (CiteMem Showcase) -->
+<div class="drawer-backdrop" id="drawer-memory">
+  <div class="drawer">
+    <div class="drawer-head">
+      <h2>CiteMem Memory Inspector</h2>
+      <div class="row">
+        <button class="small primary" id="btn-mem-sync">Process Pending Now</button>
+        <button class="small" data-close="drawer-memory">Close</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="memory-body">Loading CiteMem state...</div>
+  </div>
+</div>
+
+<!-- Models & Setup Drawer -->
+<div class="drawer-backdrop" id="drawer-models">
+  <div class="drawer">
+    <div class="drawer-head">
+      <h2>Models, Auth &amp; Voice</h2>
+      <button class="small" data-close="drawer-models">Close</button>
+    </div>
+    <div class="drawer-body" id="models-body">Loading...</div>
+  </div>
+</div>
+
+<!-- Tasks Drawer -->
+<div class="drawer-backdrop" id="drawer-tasks">
+  <div class="drawer">
+    <div class="drawer-head">
+      <h2>Todos, Habits &amp; Reminders</h2>
+      <button class="small" data-close="drawer-tasks">Close</button>
+    </div>
+    <div class="drawer-body" id="tasks-body">Loading...</div>
+  </div>
+</div>
+
+<!-- Usage Drawer -->
+<div class="drawer-backdrop" id="drawer-usage">
+  <div class="drawer">
+    <div class="drawer-head">
+      <h2>Token Usage</h2>
+      <button class="small" data-close="drawer-usage">Close</button>
+    </div>
+    <div class="drawer-body" id="usage-body">Loading...</div>
+  </div>
+</div>
+
+<script>
+const CLIENT_ID = localStorage.getItem('mayakeeps_client') || (() => {
+  const id = 'web-' + Math.random().toString(36).slice(2, 10);
+  localStorage.setItem('mayakeeps_client', id);
+  return id;
+})();
+
+let draftAttachments = [];
+let modelState = null;
+let memorySubjectTab = 'friend';
+let showRefuted = false;
+let realtimePC = null;
+let realtimeDC = null;
+let realtimeStream = null;
+let realtimeAudio = null;
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderMarkdown(text) {
+  let html = esc(text);
+  html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, '<img alt="$1" src="$2" loading="lazy" />');
+  html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  return html;
+}
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {});
+  const tok = localStorage.getItem('mayakeeps_token');
+  if (tok) headers['Authorization'] = 'Bearer ' + tok;
+  const resp = await fetch(path, { ...opts, headers });
+  if (resp.status === 401) {
+    const entered = prompt('Enter MayaKeeps web access token:');
+    if (entered) {
+      localStorage.setItem('mayakeeps_token', entered.trim());
+      return api(path, opts);
+    }
+  }
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error || ('Request failed: ' + resp.status));
+  return data;
+}
+
+function openDrawer(id) { document.getElementById(id).classList.add('open'); }
+function closeDrawer(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('[data-close]').forEach(btn => {
+  btn.addEventListener('click', () => closeDrawer(btn.dataset.close));
+});
+document.querySelectorAll('.drawer-backdrop').forEach(bd => {
+  bd.addEventListener('click', e => { if (e.target === bd) bd.classList.remove('open'); });
+});
+
+function appendMsg(role, text) {
+  const log = document.getElementById('chat-log');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.innerHTML = role === 'assistant' ? renderMarkdown(text) : esc(text);
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  return div;
+}
+
+function renderOnboarding() {
+  const log = document.getElementById('chat-log');
+  log.innerHTML = `
+    <div class="onboarding-card">
+      <div>
+        <span class="pill">Powered by CiteMem</span>
+        <h2 style="margin-top:8px">Welcome to MayaKeeps</h2>
+      </div>
+      <p>Connect your OpenAI account once — MayaKeeps will automatically configure your chat &amp; memory models. No Ollama or Docker required.</p>
+
+      <div class="setup-box">
+        <strong>Option 1 — ChatGPT Subscription ($0 API cost)</strong>
+        <p class="muted">Signs in with your ChatGPT plan and auto-configures Chat + CiteMem extraction with zero-config lexical memory.</p>
+        <div class="row">
+          <button class="primary" id="onboard-chatgpt">Continue with ChatGPT</button>
+          <span class="muted" id="onboard-chatgpt-status"></span>
+        </div>
+      </div>
+
+      <div class="setup-box">
+        <strong>Option 2 — OpenAI API Key (Full Suite)</strong>
+        <p class="muted">Unlocks Chat, CiteMem Extraction, <strong>OpenAI Hybrid Embeddings</strong>, <strong>Realtime Voice ("Dots")</strong>, and <strong>Scrapbook Stickers</strong> in one step.</p>
+        <div class="row">
+          <input type="password" id="onboard-oai-key" placeholder="sk-..." style="flex:1" />
+          <button class="primary" id="onboard-oai-save">Connect OpenAI</button>
+        </div>
+        <span class="muted" id="onboard-oai-status"></span>
+      </div>
+
+      <div class="row" style="justify-content:space-between">
+        <span class="muted">Prefer Gemini or local Ollama?</span>
+        <button class="small" id="onboard-advanced">Open Models Panel</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('onboard-chatgpt').onclick = async () => {
+    const st = document.getElementById('onboard-chatgpt-status');
+    try {
+      const res = await api('/models/chatgpt/login', { method: 'POST' });
+      window.open(res.url, '_blank');
+      st.textContent = 'Finish sign-in in the new tab...';
+      pollChatGPTLogin(st);
+    } catch (e) { st.textContent = e.message; }
+  };
+
+  document.getElementById('onboard-oai-save').onclick = async () => {
+    const key = document.getElementById('onboard-oai-key').value.trim();
+    const st = document.getElementById('onboard-oai-status');
+    st.textContent = 'Verifying key...';
+    try {
+      await api('/models/openai/key', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ api_key: key }),
+      });
+      await initApp();
+    } catch (e) { st.textContent = e.message; }
+  };
+
+  document.getElementById('onboard-advanced').onclick = () => { loadModelsDrawer(); openDrawer('drawer-models'); };
+}
+
+function pollChatGPTLogin(statusEl) {
+  const timer = setInterval(async () => {
+    try {
+      const st = await api('/models/status');
+      if (st.login && st.login.message && statusEl) statusEl.textContent = st.login.message;
+      if (st.connected && st.settings && st.settings.configured) {
+        clearInterval(timer);
+        await initApp();
+      } else if (st.login && st.login.state === 'error') {
+        clearInterval(timer);
+      }
+    } catch (_) {}
+  }, 1500);
+}
+
+async function initApp() {
+  try {
+    modelState = await api('/models/status');
+    const s = modelState.settings;
+    const emb = modelState.embedding || {};
+    document.getElementById('header-engine').textContent =
+      'CiteMem · ' + (emb.retrieval_mode === 'hybrid' ? 'Hybrid' : 'Lexical');
+    document.getElementById('header-model').textContent =
+      s.configured ? `${s.chat_provider}/${s.chat_model}` : 'not configured';
+
+    if (!s.configured) {
+      renderOnboarding();
+      return;
+    }
+
+    const sess = await api('/session');
+    const log = document.getElementById('chat-log');
+    log.innerHTML = '';
+    if (!sess.messages.length) {
+      appendMsg('system-note', 'New journal session — memories are extracted and cited automatically by CiteMem.');
+    } else {
+      for (const m of sess.messages) appendMsg(m.role, m.content);
+    }
+  } catch (e) {
+    appendMsg('system-note', 'Error loading app: ' + e.message);
+  }
+}
+
+// --- Streaming SSE helper ---------------------------------------------------
+async function consumeSSE(url, bodyObj) {
+  const headers = {'Content-Type': 'application/json'};
+  const tok = localStorage.getItem('mayakeeps_token');
+  if (tok) headers['Authorization'] = 'Bearer ' + tok;
+  const resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(bodyObj) });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    appendMsg('system-note', 'Error: ' + (err.error || resp.status));
+    return;
+  }
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = '';
+  let bubble = null;
+  let fullText = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    const frames = buf.split('\n\n');
+    buf = frames.pop();
+    for (const frame of frames) {
+      let ev = 'message', dataStr = '';
+      for (const line of frame.split('\n')) {
+        if (line.startsWith('event:')) ev = line.slice(6).trim();
+        else if (line.startsWith('data:')) dataStr += line.slice(5).trim();
+      }
+      if (!dataStr) continue;
+      const data = JSON.parse(dataStr);
+      if (ev === 'token') {
+        if (!bubble) bubble = appendMsg('assistant', '');
+        fullText += data.text;
+        bubble.innerHTML = renderMarkdown(fullText);
+        document.getElementById('chat-log').scrollTop = document.getElementById('chat-log').scrollHeight;
+      } else if (ev === 'tool') {
+        appendMsg('system-note', `Using tool: ${data.name}...`);
+      } else if (ev === 'approval') {
+        renderApprovalCard(data);
+      } else if (ev === 'error') {
+        appendMsg('system-note', 'Error: ' + data.error);
+      }
+    }
+  }
+}
+
+function renderApprovalCard(info) {
+  const log = document.getElementById('chat-log');
+  const card = document.createElement('div');
+  card.className = 'approval-card';
+  card.innerHTML = `
+    <div><strong>Approval required:</strong> <code>${esc(info.tool)}</code></div>
+    <div class="muted">${esc(info.description)}</div>
+    <pre>${esc(JSON.stringify(info.arguments, null, 2))}</pre>
+    <div class="row">
+      <button class="small primary" data-act="yes">Approve</button>
+      <button class="small danger" data-act="no">Deny</button>
+    </div>
+  `;
+  log.appendChild(card);
+  log.scrollTop = log.scrollHeight;
+  card.querySelectorAll('button').forEach(btn => {
+    btn.onclick = async () => {
+      const approve = btn.dataset.act === 'yes';
+      card.querySelectorAll('button').forEach(b => b.disabled = true);
+      card.insertAdjacentHTML('beforeend', `<div class="muted">${approve ? 'Approved' : 'Denied'}</div>`);
+      await consumeSSE('/approvals/' + encodeURIComponent(info.id), { approve, client: CLIENT_ID });
+    };
+  });
+}
+
+async function sendMessage() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  appendMsg('user', text);
+  const attIds = draftAttachments.map(a => a.id);
+  draftAttachments = [];
+  renderDraftChips();
+  document.getElementById('btn-send').disabled = true;
+  try {
+    await consumeSSE('/chat', { message: text, client: CLIENT_ID, attachments: attIds });
+  } finally {
+    document.getElementById('btn-send').disabled = false;
+    input.focus();
+  }
+}
+
+function renderDraftChips() {
+  const box = document.getElementById('draft-chips');
+  box.innerHTML = draftAttachments.map(a => `<span class="chip">${esc(a.name)}</span>`).join('');
+}
+
+document.getElementById('btn-send').onclick = sendMessage;
+document.getElementById('msg-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+
+document.getElementById('btn-attach').onclick = () => document.getElementById('file-input').click();
+document.getElementById('file-input').onchange = async e => {
+  for (const file of e.target.files) {
+    try {
+      const headers = {};
+      const tok = localStorage.getItem('mayakeeps_token');
+      if (tok) headers['Authorization'] = 'Bearer ' + tok;
+      const resp = await fetch(`/attachments?name=${encodeURIComponent(file.name)}&client=${encodeURIComponent(CLIENT_ID)}`, {
+        method: 'POST', headers, body: file,
+      });
+      const meta = await resp.json();
+      if (!resp.ok) throw new Error(meta.error || 'Upload failed');
+      draftAttachments.push(meta);
+      renderDraftChips();
+    } catch (err) {
+      appendMsg('system-note', 'Attachment error: ' + err.message);
+    }
+  }
+  e.target.value = '';
+};
+
+document.getElementById('btn-end').onclick = async () => {
+  try {
+    await api('/end', { method: 'POST' });
+    appendMsg('system-note', 'Session ended — CiteMem is syncing memories & summary in the background. Fresh session started.');
+  } catch (e) { appendMsg('system-note', 'End session error: ' + e.message); }
+};
+
+// --- CiteMem Memory Inspector Drawer ----------------------------------------
+async function loadMemoryDrawer() {
+  const body = document.getElementById('memory-body');
+  body.innerHTML = '<div class="muted">Loading CiteMem state...</div>';
+  try {
+    const [st, listData] = await Promise.all([
+      api('/memory/status'),
+      api(`/memory/list?subject=${encodeURIComponent(memorySubjectTab)}&include_refuted=${showRefuted}`),
+    ]);
+    const profilesHtml = (st.profiles || []).map(p => `
+      <div class="fact-card">
+        <div class="fact-head">
+          <strong>${esc(p.subject)} profile (v${p.version})</strong>
+          <span class="pill ${p.stale ? 'red' : 'green'}">${p.stale ? 'STALE' : 'FRESH'} · ${p.dependency_count} deps</span>
+        </div>
+        <div style="font-size:13px;line-height:1.5;white-space:pre-wrap">${esc(p.text)}</div>
+        ${p.invalidated_reason ? `<div class="muted">Invalidated: ${esc(p.invalidated_reason)}</div>` : ''}
+      </div>
+    `).join('') || '<div class="muted">No derived subject profiles generated yet.</div>';
+
+    const recsHtml = (listData.records || []).map(r => {
+      const ev = (r.evidence && r.evidence[0]) || {};
+      const statusClass = r.status === 'verified' ? 'green' : r.status === 'refuted' ? 'red' : r.status === 'tentative' ? 'blue' : '';
+      const obsDate = r.observed_at ? new Date(r.observed_at * 1000).toLocaleString() : '';
+      return `
+        <div class="fact-card" data-subj="${esc(r.subject)}" data-key="${esc(r.key)}">
+          <div class="fact-head">
+            <span class="fact-key">${esc(r.key)}</span>
+            <div class="row">
+              <span class="pill ${statusClass}">${esc(r.status)}</span>
+              <span class="pill">rev ${r.revision}</span>
+            </div>
+          </div>
+          <blockquote class="fact-quote">“${esc(ev.quote || r.text)}”</blockquote>
+          ${ev.quote && ev.quote !== r.text ? `<div class="muted">Claim: ${esc(r.text)}</div>` : ''}
+          <div class="fact-meta">
+            <span>source: <code>${esc(ev.source_id || 'n/a')}</code></span>
+            <span>origin: ${esc(ev.origin || 'n/a')}</span>
+            <span>${esc(obsDate)}</span>
+          </div>
+          <div class="row">
+            <button class="small" data-hist="${esc(r.subject)}::${esc(r.key)}">History</button>
+            ${r.kind === 'fact' && r.status === 'asserted' ? `<button class="small" data-verify="${esc(r.subject)}::${esc(r.key)}">Verify</button>` : ''}
+            ${r.status !== 'refuted' ? `<button class="small danger" data-refute="${esc(r.subject)}::${esc(r.key)}">Forget / Refute</button>` : ''}
+          </div>
+          <div class="history-slot"></div>
+        </div>
+      `;
+    }).join('') || '<div class="muted">No memories in this scope yet. Chat and click "Process Pending Now".</div>';
+
+    body.innerHTML = `
+      <div class="stat-grid">
+        <div class="stat"><div class="k">Engine</div><div class="v">CiteMem v${st.schema_version}</div></div>
+        <div class="stat"><div class="k">Retrieval</div><div class="v">${esc(st.retrieval_mode)}</div></div>
+        <div class="stat"><div class="k">Friend Facts</div><div class="v">${st.friend_facts} (${st.verified_facts} ✓)</div></div>
+        <div class="stat"><div class="k">Pending Src</div><div class="v">${st.pending_sources} / ${st.total_sources}</div></div>
+      </div>
+      <div class="muted">Embedding mode: <strong>${esc(st.embedding.model)}</strong> · Namespace: <code>${esc(st.namespace)}</code></div>
+
+      <div>
+        <strong style="display:block;margin-bottom:8px">Derived Subject Profiles (auto-invalidated on revision)</strong>
+        <div style="display:flex;flex-direction:column;gap:8px">${profilesHtml}</div>
+      </div>
+
+      <div class="tabs">
+        <button class="small ${memorySubjectTab === 'friend' ? 'active' : ''}" id="tab-friend">About You (${st.friend_facts})</button>
+        <button class="small ${memorySubjectTab === 'maya' ? 'active' : ''}" id="tab-maya">About Maya (${st.maya_notes})</button>
+        <label class="muted" style="margin-left:auto;display:flex;align-items:center;gap:6px;cursor:pointer">
+          <input type="checkbox" id="chk-refuted" ${showRefuted ? 'checked' : ''} /> Show refuted (${st.refuted_memories})
+        </label>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">${recsHtml}</div>
+    `;
+
+    document.getElementById('tab-friend').onclick = () => { memorySubjectTab = 'friend'; loadMemoryDrawer(); };
+    document.getElementById('tab-maya').onclick = () => { memorySubjectTab = 'maya'; loadMemoryDrawer(); };
+    document.getElementById('chk-refuted').onchange = e => { showRefuted = e.target.checked; loadMemoryDrawer(); };
+
+    body.querySelectorAll('[data-hist]').forEach(btn => {
+      btn.onclick = async () => {
+        const [subj, key] = btn.dataset.hist.split('::');
+        const slot = btn.closest('.fact-card').querySelector('.history-slot');
+        if (slot.innerHTML) { slot.innerHTML = ''; return; }
+        const data = await api(`/memory/history?subject=${encodeURIComponent(subj)}&key=${encodeURIComponent(key)}`);
+        slot.innerHTML = '<div class="history-list">' + data.history.map(h => {
+          const q = (h.evidence && h.evidence[0] && h.evidence[0].quote) || h.text;
+          return `<div class="history-item"><strong>rev ${h.revision}</strong> [${esc(h.status)}${h.superseded ? ', superseded' : ', current'}] — “${esc(q)}”</div>`;
+        }).join('') + '</div>';
+      };
+    });
+    body.querySelectorAll('[data-verify]').forEach(btn => {
+      btn.onclick = async () => {
+        const [subj, key] = btn.dataset.verify.split('::');
+        await api('/memory/verify', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ subject: subj, key, reason: 'Verified in MayaKeeps UI' }),
+        });
+        loadMemoryDrawer();
+      };
+    });
+    body.querySelectorAll('[data-refute]').forEach(btn => {
+      btn.onclick = async () => {
+        const [subj, key] = btn.dataset.refute.split('::');
+        if (!confirm(`Refute/forget "${key}"? CiteMem will record a correction and invalidate stale profiles.`)) return;
+        await api('/memory/refute', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ subject: subj, key, reason: 'Forgotten via MayaKeeps UI' }),
+        });
+        loadMemoryDrawer();
+      };
+    });
+  } catch (e) {
+    body.innerHTML = `<div class="muted">Error: ${esc(e.message)}</div>`;
+  }
+}
+
+document.getElementById('btn-memory').onclick = () => { loadMemoryDrawer(); openDrawer('drawer-memory'); };
+document.getElementById('btn-mem-sync').onclick = async () => {
+  const btn = document.getElementById('btn-mem-sync');
+  btn.disabled = true; btn.textContent = 'Processing...';
+  try { await api('/memory/sync', { method: 'POST' }); await loadMemoryDrawer(); }
+  catch (e) { alert(e.message); }
+  finally { btn.disabled = false; btn.textContent = 'Process Pending Now'; }
+};
+
+// --- Models Drawer ----------------------------------------------------------
+async function loadModelsDrawer() {
+  const body = document.getElementById('models-body');
+  try {
+    const st = await api('/models/status');
+    modelState = st;
+    const s = st.settings;
+    const oai = st.openai;
+    const rt = oai.settings;
+    body.innerHTML = `
+      <div class="setup-box">
+        <strong>ChatGPT Subscription (Default, $0 API cost)</strong>
+        <div class="muted">${st.connected ? 'Connected as ' + esc(st.email || 'ChatGPT user') : 'Not connected'}</div>
+        <div class="row">
+          <button class="small primary" id="m-cg-login">${st.connected ? 'Reconnect ChatGPT' : 'Continue with ChatGPT'}</button>
+          ${st.connected ? '<button class="small danger" id="m-cg-disc">Disconnect</button>' : ''}
+          <span class="muted" id="m-cg-msg"></span>
+        </div>
+      </div>
+
+      <div class="setup-box">
+        <strong>OpenAI API Key (Voice "Dots" + Hybrid Embeddings + Stickers)</strong>
+        <div class="muted">${oai.connected ? 'Connected (' + esc(oai.source) + ')' : 'Not configured — add a key to unlock Realtime Voice & semantic embeddings.'}</div>
+        <div class="row">
+          <input type="password" id="m-oai-key" placeholder="sk-..." style="flex:1" />
+          <button class="small primary" id="m-oai-save">Save Key</button>
+          ${oai.connected && oai.source === 'saved' ? '<button class="small danger" id="m-oai-disc">Clear</button>' : ''}
+        </div>
+        <div class="row" style="margin-top:6px">
+          <label class="muted">Voice:</label>
+          <select id="m-rt-voice">${oai.voices.map(v => `<option value="${esc(v.id)}" ${v.id===rt.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select>
+          <select id="m-rt-model">${oai.models.map(m => `<option value="${esc(m.id)}" ${m.id===rt.model?'selected':''}>${esc(m.name)}</option>`).join('')}</select>
+          <button class="small" id="m-rt-save">Save Voice</button>
+        </div>
+      </div>
+
+      <div class="setup-box">
+        <strong>Active Providers &amp; Models</strong>
+        <div class="row">
+          <label class="muted" style="width:90px">Chat:</label>
+          <select id="m-chat-prov">
+            <option value="chatgpt" ${s.chat_provider==='chatgpt'?'selected':''}>ChatGPT Plan</option>
+            <option value="openai" ${s.chat_provider==='openai'?'selected':''}>OpenAI API</option>
+            <option value="gemini" ${s.chat_provider==='gemini'?'selected':''}>Gemini API</option>
+            <option value="local" ${s.chat_provider==='local'?'selected':''}>Local (Ollama/OpenAI-compat)</option>
+          </select>
+          <input id="m-chat-model" value="${esc(s.chat_model)}" style="flex:1" />
+        </div>
+        <div class="row">
+          <label class="muted" style="width:90px">Extraction:</label>
+          <select id="m-ext-prov">
+            <option value="chatgpt" ${s.extraction_provider==='chatgpt'?'selected':''}>ChatGPT Plan</option>
+            <option value="openai" ${s.extraction_provider==='openai'?'selected':''}>OpenAI API</option>
+            <option value="gemini" ${s.extraction_provider==='gemini'?'selected':''}>Gemini API</option>
+            <option value="local" ${s.extraction_provider==='local'?'selected':''}>Local (Ollama)</option>
+          </select>
+          <input id="m-ext-model" value="${esc(s.extraction_model)}" style="flex:1" />
+        </div>
+        <div class="row">
+          <button class="small primary" id="m-apply">Apply Selection</button>
+          <span class="muted" id="m-apply-msg"></span>
+        </div>
+      </div>
+
+      <div class="setup-box">
+        <strong>Optional: Gemini API Key</strong>
+        <div class="muted">${st.gemini.connected ? 'Connected (' + esc(st.gemini.source) + ')' : 'Not configured'}</div>
+        <div class="row">
+          <input type="password" id="m-gem-key" placeholder="AIza..." style="flex:1" />
+          <button class="small" id="m-gem-save">Save Key</button>
+          ${st.gemini.connected && st.gemini.source === 'saved' ? '<button class="small danger" id="m-gem-disc">Clear</button>' : ''}
+        </div>
+      </div>
+    `;
+
+    document.getElementById('m-cg-login').onclick = async () => {
+      const msg = document.getElementById('m-cg-msg');
+      try {
+        const r = await api('/models/chatgpt/login', { method: 'POST' });
+        window.open(r.url, '_blank');
+        msg.textContent = 'Complete sign-in in browser...';
+        pollChatGPTLogin(msg);
+      } catch (e) { msg.textContent = e.message; }
+    };
+    const cgDisc = document.getElementById('m-cg-disc');
+    if (cgDisc) cgDisc.onclick = async () => { await api('/models/chatgpt/disconnect', { method: 'POST' }); await initApp(); loadModelsDrawer(); };
+
+    document.getElementById('m-oai-save').onclick = async () => {
+      try {
+        await api('/models/openai/key', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ api_key: document.getElementById('m-oai-key').value }),
+        });
+        await initApp(); loadModelsDrawer();
+      } catch (e) { alert(e.message); }
+    };
+    const oaiDisc = document.getElementById('m-oai-disc');
+    if (oaiDisc) oaiDisc.onclick = async () => { await api('/models/openai/disconnect', { method: 'POST' }); await initApp(); loadModelsDrawer(); };
+
+    document.getElementById('m-rt-save').onclick = async () => {
+      await api('/models/openai/realtime', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          voice: document.getElementById('m-rt-voice').value,
+          model: document.getElementById('m-rt-model').value,
+        }),
+      });
+      loadModelsDrawer();
+    };
+
+    document.getElementById('m-gem-save').onclick = async () => {
+      try {
+        await api('/models/gemini/key', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ api_key: document.getElementById('m-gem-key').value }),
+        });
+        await initApp(); loadModelsDrawer();
+      } catch (e) { alert(e.message); }
+    };
+    const gemDisc = document.getElementById('m-gem-disc');
+    if (gemDisc) gemDisc.onclick = async () => { await api('/models/gemini/disconnect', { method: 'POST' }); await initApp(); loadModelsDrawer(); };
+
+    document.getElementById('m-apply').onclick = async () => {
+      const msg = document.getElementById('m-apply-msg');
+      try {
+        await api('/models/select', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            chat_provider: document.getElementById('m-chat-prov').value,
+            chat_model: document.getElementById('m-chat-model').value.trim(),
+            extraction_provider: document.getElementById('m-ext-prov').value,
+            extraction_model: document.getElementById('m-ext-model').value.trim(),
+          }),
+        });
+        msg.textContent = 'Saved!';
+        await initApp();
+      } catch (e) { msg.textContent = e.message; }
+    };
+  } catch (e) { body.innerHTML = `<div class="muted">Error: ${esc(e.message)}</div>`; }
+}
+document.getElementById('btn-models').onclick = () => { loadModelsDrawer(); openDrawer('drawer-models'); };
+
+// --- Tasks Drawer (Todos / Habits / Reminders) ------------------------------
+async function loadTasksDrawer() {
+  const body = document.getElementById('tasks-body');
+  try {
+    const [todos, habits, rems] = await Promise.all([api('/todos'), api('/habits'), api('/reminders')]);
+    body.innerHTML = `
+      <div class="setup-box">
+        <strong>Todos</strong>
+        <div class="row">
+          <input id="new-todo" placeholder="Add a todo..." style="flex:1" />
+          <button class="small primary" id="add-todo">Add</button>
+        </div>
+        ${todos.open.map(t => `
+          <div class="row" style="justify-content:space-between">
+            <span>${esc(t.content)}</span>
+            <button class="small" data-done-todo="${t.id}">Done</button>
+          </div>
+        `).join('') || '<div class="muted">No open todos.</div>'}
+      </div>
+
+      <div class="setup-box">
+        <strong>Habits</strong>
+        <div class="row">
+          <input id="new-habit" placeholder="Add a daily habit..." style="flex:1" />
+          <button class="small primary" id="add-habit">Add</button>
+        </div>
+        ${habits.habits.map(h => `
+          <div class="row" style="justify-content:space-between">
+            <span>${esc(h.name)} <span class="muted">(${esc(h.schedule_kind)})</span></span>
+            <button class="small" data-checkin="${h.id}">Check in</button>
+          </div>
+        `).join('') || '<div class="muted">No active habits.</div>'}
+      </div>
+
+      <div class="setup-box">
+        <strong>Reminders</strong>
+        <div class="row">
+          <input id="new-rem-title" placeholder="Reminder title" style="flex:1" />
+          <input id="new-rem-when" placeholder="e.g. tomorrow at 9am" style="width:160px" />
+          <button class="small primary" id="add-rem">Add</button>
+        </div>
+        ${rems.pending.map(r => `
+          <div class="row" style="justify-content:space-between">
+            <span>${esc(r.title)} <span class="muted">(${esc(r.occurs_at)})</span></span>
+            <button class="small" data-rem-done="${r.id}">Attended</button>
+          </div>
+        `).join('') || '<div class="muted">No pending reminders.</div>'}
+      </div>
+    `;
+    document.getElementById('add-todo').onclick = async () => {
+      const v = document.getElementById('new-todo').value.trim();
+      if (!v) return;
+      await api('/todos', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ content: v }) });
+      loadTasksDrawer();
+    };
+    body.querySelectorAll('[data-done-todo]').forEach(b => b.onclick = async () => {
+      await api(`/todos/${b.dataset.doneTodo}/status`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ status: 'done' }) });
+      loadTasksDrawer();
+    });
+    document.getElementById('add-habit').onclick = async () => {
+      const v = document.getElementById('new-habit').value.trim();
+      if (!v) return;
+      await api('/habits', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name: v }) });
+      loadTasksDrawer();
+    };
+    body.querySelectorAll('[data-checkin]').forEach(b => b.onclick = async () => {
+      await api(`/habits/${b.dataset.checkin}/checkin`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({}) });
+      loadTasksDrawer();
+    });
+    document.getElementById('add-rem').onclick = async () => {
+      const t = document.getElementById('new-rem-title').value.trim();
+      const w = document.getElementById('new-rem-when').value.trim();
+      if (!t || !w) return;
+      await api('/reminders', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ title: t, occurs_at: w }) });
+      loadTasksDrawer();
+    };
+    body.querySelectorAll('[data-rem-done]').forEach(b => b.onclick = async () => {
+      await api(`/reminders/${b.dataset.remDone}/status`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ status: 'attended' }) });
+      loadTasksDrawer();
+    });
+  } catch (e) { body.innerHTML = `<div class="muted">Error: ${esc(e.message)}</div>`; }
+}
+document.getElementById('btn-tasks').onclick = () => { loadTasksDrawer(); openDrawer('drawer-tasks'); };
+
+// --- Usage Drawer -----------------------------------------------------------
+async function loadUsageDrawer() {
+  const body = document.getElementById('usage-body');
+  try {
+    const u = await api('/usage');
+    const st = u.session.totals;
+    const wk = u.week.totals;
+    body.innerHTML = `
+      <div class="stat-grid">
+        <div class="stat"><div class="k">Session Calls</div><div class="v">${st.requests}</div></div>
+        <div class="stat"><div class="k">Session Tokens</div><div class="v">${st.total_tokens ?? '—'}</div></div>
+        <div class="stat"><div class="k">Week Calls</div><div class="v">${wk.requests}</div></div>
+        <div class="stat"><div class="k">Week Tokens</div><div class="v">${wk.total_tokens ?? '—'}</div></div>
+      </div>
+      <div class="muted">Timezone: ${esc(u.timezone)}</div>
+      <div class="setup-box">
+        <strong>By Model (This Week)</strong>
+        ${(u.week.by_model || []).map(m => `
+          <div class="row" style="justify-content:space-between;font-size:13px">
+            <span>${esc(m.provider)} / ${esc(m.model)}</span>
+            <span class="muted">${m.requests} calls · ${m.total_tokens ?? '—'} tok</span>
+          </div>
+        `).join('') || '<div class="muted">No provider usage recorded yet.</div>'}
+      </div>
+    `;
+  } catch (e) { body.innerHTML = `<div class="muted">Error: ${esc(e.message)}</div>`; }
+}
+document.getElementById('btn-usage').onclick = () => { loadUsageDrawer(); openDrawer('drawer-usage'); };
+
+// --- OpenAI Realtime Voice ("Dots") WebRTC ----------------------------------
+async function startRealtimeVoice() {
+  if (realtimePC) { stopRealtimeVoice(); return; }
+  if (!modelState || !modelState.openai || !modelState.openai.connected) {
+    loadModelsDrawer();
+    openDrawer('drawer-models');
+    alert('Add an OpenAI API key in Models to use OpenAI Realtime Voice ("Dots").');
+    return;
+  }
+  const banner = document.getElementById('voice-banner');
+  const statusEl = document.getElementById('voice-status');
+  banner.classList.add('active');
+  statusEl.textContent = 'Starting OpenAI Realtime session...';
+  try {
+    const sess = await api('/realtime/session', { method: 'POST' });
+    realtimeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    realtimePC = new RTCPeerConnection();
+    realtimeAudio = document.createElement('audio');
+    realtimeAudio.autoplay = true;
+    realtimePC.ontrack = e => { realtimeAudio.srcObject = e.streams[0]; };
+    realtimeStream.getTracks().forEach(t => realtimePC.addTrack(t, realtimeStream));
+
+    realtimeDC = realtimePC.createDataChannel('oai-events');
+    realtimeDC.onmessage = async e => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'conversation.item.input_audio_transcription.completed' && msg.transcript) {
+          appendMsg('user', msg.transcript);
+          api('/realtime/turn', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ role: 'user', content: msg.transcript }),
+          }).catch(() => {});
+        } else if (msg.type === 'response.audio_transcript.done' && msg.transcript) {
+          appendMsg('assistant', msg.transcript);
+          api('/realtime/turn', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ role: 'assistant', content: msg.transcript }),
+          }).catch(() => {});
+        } else if (msg.type === 'response.function_call_arguments.done') {
+          const out = await api('/realtime/tool', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ name: msg.name, arguments: msg.arguments || '{}' }),
+          });
+          realtimeDC.send(JSON.stringify({
+            type: 'conversation.item.create',
+            item: { type: 'function_call_output', call_id: msg.call_id, output: out.output || '' },
+          }));
+          realtimeDC.send(JSON.stringify({ type: 'response.create' }));
+        }
+      } catch (_) {}
+    };
+
+    const offer = await realtimePC.createOffer();
+    await realtimePC.setLocalDescription(offer);
+    const sdpResp = await fetch(sess.call_url, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + sess.client_secret, 'Content-Type': 'application/sdp' },
+      body: offer.sdp,
+    });
+    if (!sdpResp.ok) throw new Error('WebRTC handshake failed (' + sdpResp.status + ')');
+    await realtimePC.setRemoteDescription({ type: 'answer', sdp: await sdpResp.text() });
+    statusEl.textContent = `Connected (${sess.voice}) — speak naturally`;
+  } catch (e) {
+    stopRealtimeVoice();
+    appendMsg('system-note', 'Voice error: ' + e.message);
+  }
+}
+
+function stopRealtimeVoice() {
+  if (realtimeDC) { try { realtimeDC.close(); } catch (_) {} realtimeDC = null; }
+  if (realtimePC) { try { realtimePC.close(); } catch (_) {} realtimePC = null; }
+  if (realtimeStream) { realtimeStream.getTracks().forEach(t => t.stop()); realtimeStream = null; }
+  if (realtimeAudio) { realtimeAudio.srcObject = null; realtimeAudio = null; }
+  document.getElementById('voice-banner').classList.remove('active');
+}
+
+document.getElementById('btn-voice').onclick = startRealtimeVoice;
+document.getElementById('btn-voice-stop').onclick = stopRealtimeVoice;
+
+const themeSelect = document.getElementById('theme-select');
+themeSelect.value = document.documentElement.dataset.theme || 'antigravity';
+themeSelect.addEventListener('change', () => {
+  const chosen = applyTheme(themeSelect.value);
+  try { localStorage.setItem('mayakeeps_theme', chosen); } catch (_) {}
+});
+
+initApp();
+</script>
+</body>
+</html>

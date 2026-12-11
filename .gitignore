@@ -1,0 +1,35 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+!src/mayakeeps/scrapbook/web/dist/
+
+# Local SQLite databases — never commit
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Local backups & scratch
+*.bak*
+*.BAK*
+scratch/
+.pytest_cache/
+
+# Auth secrets & provider state
+.env
+.env.*
+!.env.example
+.mayakeeps-web-token
+.mayakeeps-chatgpt/
+.mayakeeps-openai/
+.mayakeeps-gemini/
+
+# Keepsake Scrapbook user data (personal photos, stickers, local DB)
+scrapbook/data/
+scrapbook_data/

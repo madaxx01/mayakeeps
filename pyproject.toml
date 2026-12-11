@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mayakeeps"
+version = "0.1.0"
+description = "Personal AI journaling companion, voice partner, and illustrated keepsake scrapbook powered by CiteMem"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+dependencies = [
+    "citemem>=0.2.0",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "httpx>=0.27",
+    "PyJWT[crypto]>=2.10,<3",
+    "certifi>=2024.2.2",
+    "pypdf>=7.0.0,<8",
+    "python-docx>=1.2,<2",
+    "Pillow>=11.0",
+    "prompt_toolkit>=3.0",
+    "dateparser>=1.2",
+    "tzlocal>=5.0",
+    "tzdata>=2024.1",
+    "ddgs>=7.0",
+]
+
+[project.optional-dependencies]
+local-llm = [
+    "ollama>=0.4",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/madaxx01/mayakeeps"
+Repository = "https://github.com/madaxx01/mayakeeps"
+Issues = "https://github.com/madaxx01/mayakeeps/issues"
+
+[project.scripts]
+mayakeeps = "mayakeeps.__main__:main"
+mayakeeps-web = "mayakeeps.web:serve"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mayakeeps = [
+    "static/*.html",
+    "scrapbook/web/dist/*",
+    "scrapbook/web/dist/assets/*",
+]
