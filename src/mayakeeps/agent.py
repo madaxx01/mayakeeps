@@ -42,10 +42,12 @@ def _responder_for(provider: str):
     return chatgpt.respond
 
 
-def run(messages: list[dict], model: str, owner: str, provider: str = "chatgpt"):
+def run(
+    messages: list[dict], model: str, owner: str, provider: str = "chatgpt", *, user_message_id: int
+):
     first_turn = next((i for i, m in enumerate(messages) if m.get("role") != "system"), len(messages))
     inputs = [*messages[:first_turn], {"role": "system", "content": TOOL_GUIDE}, *messages[first_turn:]]
-    yield from _loop(inputs, model, owner, rounds=0, provider=provider)
+    yield from _loop(inputs, model, owner, rounds=0, provider=provider, user_message_id=user_message_id)
 
 
 def resume(pending: approvals.Pending, approve: bool):
@@ -61,6 +63,7 @@ def resume(pending: approvals.Pending, approve: bool):
         state["model"],
         pending.owner,
         state["rounds"],
+        user_message_id=state["user_message_id"],
         remaining_calls=state.get("remaining_calls"),
         provider=state.get("provider", "chatgpt"),
     )
@@ -71,6 +74,7 @@ def _loop(
     model: str,
     owner: str,
     rounds: int,
+    user_message_id: int,
     remaining_calls: list[dict] | None = None,
     provider: str = "chatgpt",
 ):
@@ -119,6 +123,7 @@ def _loop(
                     args,
                     state={
                         "inputs": inputs,
+                        "user_message_id": user_message_id,
                         "call_id": call["call_id"],
                         "model": model,
                         "rounds": rounds,

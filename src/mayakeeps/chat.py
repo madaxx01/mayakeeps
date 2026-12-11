@@ -165,7 +165,10 @@ def _handle_command(conn, session_id: int, line: str) -> bool:
             body = arg[4:]
             when_str, title = [x.strip() for x in body.split("|", 1)]
             dt = timeparse.parse(when_str)
-            occurs = dt.isoformat() if dt else when_str
+            if dt is None:
+                print("Enter a valid, unambiguous reminder date and time.")
+                return False
+            occurs = dt.isoformat()
             rid = db.add_reminder(conn, title, occurs, source_session_id=session_id)
             print(f"Added reminder [{rid}]: {title} at {occurs}\n")
         else:
@@ -235,6 +238,12 @@ def run(*, resume_session_id: Optional[int] = None) -> None:
             chat_messages = memory.build_chat_messages(ctx, user_text)
             user_msg_id, user_ts = db.add_message(conn, session_id, "user", user_text)
 
+            try:
+                citemem_store.ingest_message(user_msg_id, "user", user_text, user_ts)
+                background_worker.nudge()
+            except Exception as exc:
+                print(f"(citemem ingest warning: {exc})", file=sys.stderr)
+
             print("maya: ", end="", flush=True)
             chunks: list[str] = []
             try:
@@ -248,7 +257,7 @@ def run(*, resume_session_id: Optional[int] = None) -> None:
                 print("\n")
             except Exception as exc:
                 print(f"\n(error: {exc})\n", file=sys.stderr)
-                db.delete_message(conn, user_msg_id)
+                print("(Your journal entry was saved.)")
                 continue
 
             reply = "".join(chunks).strip()
@@ -257,7 +266,6 @@ def run(*, resume_session_id: Optional[int] = None) -> None:
                     conn, session_id, "assistant", reply, in_reply_to=user_msg_id
                 )
                 try:
-                    citemem_store.ingest_message(user_msg_id, "user", user_text, user_ts)
                     citemem_store.ingest_message(asst_id, "assistant", reply, asst_ts)
                     background_worker.nudge()
                 except Exception as exc:

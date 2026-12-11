@@ -52,6 +52,14 @@ def gather(
     )
     persona = load_persona()
     cm = citemem_store.gather_memory(user_message)
+    # Free-text summaries have no per-fact dependencies. Keep the originals in
+    # the journal, but only trust sessions started after the last correction.
+    cutoff = cm["latest_refutation"]
+    if cutoff is not None:
+        past_summaries = [
+            s for s in past_summaries
+            if (start := temporal.aware(s["started_at"])) and start.timestamp() > cutoff
+        ]
 
     open_todos = db.get_open_todos(conn, "user")
     maya_todos = db.get_open_todos(conn, "maya")

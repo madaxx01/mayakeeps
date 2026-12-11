@@ -1,8 +1,9 @@
 """FastAPI web server for MayaKeeps (Chat, CiteMem Inspector, OpenAI Realtime Voice, Keepsake Scrapbook)."""
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, closing
 from datetime import datetime, timedelta, timezone
+import hmac
 import json
 import os
 from pathlib import Path
@@ -43,6 +44,7 @@ from . import (
 
 STATIC_INDEX = Path(__file__).with_name("static") / "index.html"
 
+_scrapbook_cookie_key = secrets.token_bytes(32)
 _state_lock = threading.Lock()
 _active_session_id: Optional[int] = None
 
@@ -161,7 +163,29 @@ async def _auth_middleware(request: Request, call_next):
         cookie_tok = request.cookies.get("mayakeeps_token", "")
         bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
         supplied = bearer or cookie_tok
-        if not supplied or not secrets.compare_digest(supplied, token):
+        # Images and EventSource cannot set Authorization. Issue a separate,
+        # same-origin browser credential for just those GETs, never a URL token.
+        media_cookie = hmac.digest(_scrapbook_cookie_key, token.encode(), "sha256").hex()
+        origin = request.headers.get("origin")
+        is_media = request.method == "GET" and (
+            path.startswith(("/scrapbook/data/stickers/", "/scrapbook/data/photos/",
+                             "/scrapbook/api/maya/attachments/"))
+            or (path.startswith("/scrapbook/api/") and path.endswith("/illustrate/stream"))
+        )
+        if supplied and secrets.compare_digest(supplied.encode(), token.encode()):
+            if path == "/scrapbook/api/health":
+                response = await call_next(request)
+                response.set_cookie(
+                    "mayakeeps_media", media_cookie, path="/scrapbook/", httponly=True,
+                    samesite="strict", secure=request.url.scheme == "https",
+                )
+                return response
+        elif not (
+            is_media
+            and request.headers.get("sec-fetch-site", "same-origin") == "same-origin"
+            and (origin is None or origin == str(request.base_url).rstrip("/"))
+            and secrets.compare_digest(request.cookies.get("mayakeeps_media", "").encode(), media_cookie.encode())
+        ):
             return JSONResponse({"error": "Authentication required."}, status_code=401)
     return await call_next(request)
 
@@ -321,133 +345,77 @@ def chat_endpoint(payload: ChatPayload):
             attachments.bind(conn, att_rows, user_msg_id)
         notices: list[str] = []
         chat_messages = attachments.augment(conn, chat_messages, sid, payload.client, notices=notices)
+        if config.TOOLS_ENABLED and selected["chat_provider"] in ("chatgpt", "openai", "gemini"):
+            source = agent.run(
+                chat_messages, selected["chat_model"], owner=json.dumps([sid, payload.client]),
+                provider=selected["chat_provider"], user_message_id=user_msg_id,
+            )
+        else:
+            source = search.stream_with_search(chat_messages, providers.chat_stream)
+        stream = usage.bind_stream(source, conn, sid, "conversation")
     except ValueError as exc:
-        conn.close()
         return JSONResponse({"error": str(exc)}, status_code=400)
     except Exception as exc:
-        conn.close()
         return JSONResponse({"error": str(exc)}, status_code=500)
+    finally:
+        conn.close()
 
-    use_native_tools = config.TOOLS_ENABLED and selected["chat_provider"] in (
-        "chatgpt",
-        "openai",
-        "gemini",
-    )
+    # A journal entry stands on its own, even if the provider fails or asks for approval.
+    _ingest_turn(user_msg_id, "user", text, user_ts)
+    return _stream_reply(stream, sid, user_msg_id, notices, multimodal.has_images(chat_messages))
 
+
+def _ingest_turn(message_id, role, text, timestamp):
+    try:
+        citemem_store.ingest_message(message_id, role, text, timestamp)
+        background_worker.nudge()
+    except Exception as exc:
+        print(f"(citemem ingest warning: {exc})", file=sys.stderr)
+
+
+def _stream_reply(stream, sid, user_msg_id, notices=(), has_images=False):
     def _generate():
         chunks: list[str] = []
-        parked_approval = None
+        parked = False
         try:
             if notices:
                 yield _sse("notice", {"messages": notices})
-            if use_native_tools:
-                stream = usage.bind_stream(
-                    agent.run(
-                        chat_messages,
-                        selected["chat_model"],
-                        owner=payload.client,
-                        provider=selected["chat_provider"],
-                    ),
-                    conn,
-                    sid,
-                    "conversation",
-                )
-                for kind, value in stream:
-                    if kind == "token":
-                        chunks.append(value)
-                        yield _sse("token", {"text": value})
-                    elif kind == "tool":
-                        yield _sse("tool", {"name": value})
-                    elif kind == "approval":
-                        parked_approval = value
-                        yield _sse("approval", value)
-            else:
-                stream = usage.bind_stream(
-                    search.stream_with_search(chat_messages, providers.chat_stream),
-                    conn,
-                    sid,
-                    "conversation",
-                )
-                for kind, value in stream:
-                    if kind == "searching":
-                        yield _sse("tool", {"name": f"search: {value}"})
-                    else:
-                        chunks.append(value)
-                        yield _sse("token", {"text": value})
+            for kind, value in stream:
+                if kind == "approval":
+                    parked = True
+                    yield _sse("approval", value)
+                elif kind in ("tool", "searching"):
+                    name = f"search: {value}" if kind == "searching" else value
+                    yield _sse("tool", {"name": name})
+                else:
+                    chunks.append(value)
+                    yield _sse("token", {"text": value})
 
             reply = "".join(chunks).strip()
             if reply:
-                asst_id, asst_ts = db.add_message(
-                    conn, sid, "assistant", reply, in_reply_to=user_msg_id
-                )
-                try:
-                    citemem_store.ingest_message(user_msg_id, "user", text, user_ts)
-                    citemem_store.ingest_message(asst_id, "assistant", reply, asst_ts)
-                    background_worker.nudge()
-                except Exception as exc:
-                    print(f"(citemem ingest warning: {exc})", file=sys.stderr)
-            elif not parked_approval:
-                citemem_store.ingest_message(user_msg_id, "user", text, user_ts)
-                background_worker.nudge()
-
-            yield _sse("done", {"session_id": sid, "approval_pending": bool(parked_approval)})
+                # StreamingResponse may advance each yield on a different worker.
+                with closing(db.get_conn()) as conn:
+                    mid, ts = db.add_message(conn, sid, "assistant", reply, in_reply_to=user_msg_id)
+                _ingest_turn(mid, "assistant", reply, ts)
+            yield _sse("done", {"session_id": sid, "approval_pending": parked})
         except Exception as exc:
-            err_msg = (
-                multimodal.VISION_ERROR
-                if multimodal.has_images(chat_messages)
-                else str(exc)
-            )
-            if not chunks:
-                attachments.restore_draft(conn, user_msg_id)
-                db.delete_message(conn, user_msg_id)
-            yield _sse("error", {"error": err_msg})
+            yield _sse("error", {"error": multimodal.VISION_ERROR if has_images else str(exc)})
         finally:
-            conn.close()
+            stream.close()
 
     return StreamingResponse(_generate(), media_type="text/event-stream")
 
 
 @app.post("/approvals/{approval_id}")
 def resolve_approval(approval_id: str, payload: ApprovalPayload):
-    try:
-        pending = approvals.take(approval_id, payload.client)
-    except approvals.ApprovalError as exc:
-        return JSONResponse({"error": str(exc)}, status_code=404)
-
-    conn = db.get_conn()
-    sid = _ensure_session(conn)
-
-    def _generate():
-        chunks: list[str] = []
-        parked = None
+    with closing(db.get_conn()) as conn:
+        sid = _ensure_session(conn)
         try:
-            stream = usage.bind_stream(
-                agent.resume(pending, payload.approve), conn, sid, "conversation"
-            )
-            for kind, value in stream:
-                if kind == "token":
-                    chunks.append(value)
-                    yield _sse("token", {"text": value})
-                elif kind == "tool":
-                    yield _sse("tool", {"name": value})
-                elif kind == "approval":
-                    parked = value
-                    yield _sse("approval", value)
-            reply = "".join(chunks).strip()
-            if reply:
-                asst_id, asst_ts = db.add_message(conn, sid, "assistant", reply)
-                try:
-                    citemem_store.ingest_message(asst_id, "assistant", reply, asst_ts)
-                    background_worker.nudge()
-                except Exception:
-                    pass
-            yield _sse("done", {"session_id": sid, "approval_pending": bool(parked)})
-        except Exception as exc:
-            yield _sse("error", {"error": str(exc)})
-        finally:
-            conn.close()
-
-    return StreamingResponse(_generate(), media_type="text/event-stream")
+            pending = approvals.take(approval_id, json.dumps([sid, payload.client]))
+        except approvals.ApprovalError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=404)
+        stream = usage.bind_stream(agent.resume(pending, payload.approve), conn, sid, "conversation")
+    return _stream_reply(stream, sid, pending.state["user_message_id"])
 
 
 # --- Attachments -------------------------------------------------------------
@@ -651,6 +619,8 @@ def model_select(payload: ModelSelectionPayload):
 # --- OpenAI Realtime Voice ("Dots") ------------------------------------------
 
 def _realtime_readonly_tools() -> list[dict]:
+    if not config.TOOLS_ENABLED:
+        return []
     return [
         {
             "type": "function",
@@ -686,7 +656,7 @@ def realtime_session():
 @app.post("/realtime/tool")
 def realtime_tool(payload: RealtimeToolPayload):
     tool = tools.REGISTRY.get(payload.name)
-    if not tool or tool.needs_approval:
+    if not config.TOOLS_ENABLED or not tool or tool.needs_approval:
         return JSONResponse({"error": "Only read-only tools are available during voice calls."}, status_code=403)
     try:
         args = tools.validate(payload.name, payload.arguments)
@@ -706,11 +676,7 @@ def realtime_turn(payload: RealtimeTurnPayload):
     try:
         sid = _ensure_session(conn)
         mid, ts = db.add_message(conn, sid, payload.role, payload.content.strip())
-        try:
-            citemem_store.ingest_message(mid, payload.role, payload.content.strip(), ts)
-            background_worker.nudge()
-        except Exception:
-            pass
+        _ingest_turn(mid, payload.role, payload.content.strip(), ts)
         return {"message_id": mid, "session_id": sid}
     finally:
         conn.close()
@@ -823,7 +789,9 @@ def api_reminder_add(payload: ReminderCreatePayload):
     conn = db.get_conn()
     try:
         parsed = timeparse.parse(payload.occurs_at)
-        occurs = parsed.isoformat() if parsed else payload.occurs_at
+        if parsed is None:
+            raise ValueError("Enter a valid reminder date and time, including an offset if ambiguous.")
+        occurs = parsed.isoformat()
         rid = db.add_reminder(conn, payload.title, occurs)
         return {"id": rid, "occurs_at": occurs}
     except ValueError as exc:

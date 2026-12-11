@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import closing
 import json
 import sqlite3
 import uuid
@@ -114,6 +115,15 @@ def init_db() -> None:
             conn.execute("ALTER TABLE days ADD COLUMN paragraph_overrides_json TEXT")
 
         item_cols = {r["name"] for r in conn.execute("PRAGMA table_info(items)").fetchall()}
+        if "auto_placed" not in item_cols:
+            conn.execute("ALTER TABLE items ADD COLUMN auto_placed INTEGER NOT NULL DEFAULT 0")
+            # Old pages did not distinguish illustrations from manually reused assets.
+            # Preserve ambiguous placements, including unlinked gallery stickers.
+            conn.execute(
+                """UPDATE items SET auto_placed = 1 WHERE kind = 'sticker'
+                   AND image_url LIKE '/data/stickers/' || date || '/ai-%.png'
+                   AND source_paragraph_id IS NOT NULL AND source_paragraph_id != ''"""
+            )
         if "asset_id" not in item_cols:
             conn.execute("ALTER TABLE items ADD COLUMN asset_id TEXT")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_items_asset_id ON items(asset_id)")
@@ -225,8 +235,10 @@ def get_day_record(date_str: str) -> dict[str, Any] | None:
         conn.close()
 
 
-def upsert_day_record(date_str: str, **fields: Any) -> dict[str, Any]:
-    conn = get_conn()
+def upsert_day_record(date_str: str, *, conn: sqlite3.Connection | None = None, **fields: Any) -> dict[str, Any]:
+    standalone = conn is None
+    if standalone:
+        conn = get_conn()
     try:
         existing = conn.execute("SELECT * FROM days WHERE date = ?", (date_str,)).fetchone()
         now = _now_iso()
@@ -263,11 +275,13 @@ def upsert_day_record(date_str: str, **fields: Any) -> dict[str, Any]:
                 f"UPDATE days SET {sets} WHERE date = ?",
                 list(clean.values()) + [date_str],
             )
-        conn.commit()
+        if standalone:
+            conn.commit()
         row = conn.execute("SELECT * FROM days WHERE date = ?", (date_str,)).fetchone()
         return _day_row_to_dict(row) or {"date": date_str}
     finally:
-        conn.close()
+        if standalone:
+            conn.close()
 
 
 def list_items_for_day(date_str: str) -> list[dict[str, Any]]:
@@ -393,8 +407,10 @@ def list_all_stickers(limit: int = 200) -> list[dict[str, Any]]:
     return list_sticker_assets(limit=limit)
 
 
-def create_item(date_str: str, **fields: Any) -> dict[str, Any]:
-    conn = get_conn()
+def create_item(date_str: str, *, conn: sqlite3.Connection | None = None, **fields: Any) -> dict[str, Any]:
+    standalone = conn is None
+    if standalone:
+        conn = get_conn()
     try:
         item_id = fields.get("id") or uuid.uuid4().hex[:12]
         now = _now_iso()
@@ -444,6 +460,7 @@ def create_item(date_str: str, **fields: Any) -> dict[str, Any]:
         record = {
             "id": item_id,
             "date": date_str,
+            "auto_placed": int(fields.get("auto_placed", False)),
             "asset_id": asset_id,
             "kind": kind,
             "label": label,
@@ -468,10 +485,12 @@ def create_item(date_str: str, **fields: Any) -> dict[str, Any]:
             f"INSERT INTO items ({','.join(cols)}) VALUES ({','.join('?' for _ in cols)})",
             list(record.values()),
         )
-        conn.commit()
+        if standalone:
+            conn.commit()
         return record
     finally:
-        conn.close()
+        if standalone:
+            conn.close()
 
 
 def get_item(item_id: str) -> dict[str, Any] | None:
@@ -557,13 +576,17 @@ def delete_item(item_id: str) -> bool:
         conn.close()
 
 
-def delete_ai_stickers_for_day(date_str: str) -> None:
-    conn = get_conn()
-    try:
-        conn.execute("DELETE FROM items WHERE date = ? AND kind = 'sticker'", (date_str,))
-        conn.commit()
-    finally:
-        conn.close()
+def save_illustration(
+    date_str: str, stickers: list[dict], patch: dict, *, replace_existing: bool
+) -> None:
+    """Commit a complete page in one transaction, after generation finishes."""
+    with closing(get_conn()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if replace_existing and stickers:
+            conn.execute("DELETE FROM items WHERE date = ? AND auto_placed = 1", (date_str,))
+        for item in stickers:
+            create_item(date_str, conn=conn, auto_placed=True, **item)
+        upsert_day_record(date_str, conn=conn, **patch)
 
 
 def record_ai_usage(

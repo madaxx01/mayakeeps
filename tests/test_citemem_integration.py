@@ -118,6 +118,7 @@ def test_citemem_full_lifecycle_quotes_verify_refute_and_invalidation(isolated_e
         friend_prof2 = next(p for p in st_after_verify["profiles"] if p["subject"] == "friend")
         assert friend_prof2["stale"] is True
 
+        db.end_session(conn, sid, summary="The user lives in Portland.")
         # Refute records provenance & creates rev 3
         refuted = citemem_store.refute_memory("friend", "lives_in", reason="Moved again")
         assert refuted["status"] == "refuted"
@@ -129,11 +130,12 @@ def test_citemem_full_lifecycle_quotes_verify_refute_and_invalidation(isolated_e
         assert [h["status"] for h in hist] == ["asserted", "verified", "refuted"]
 
         # Prompt assembly works cleanly and excludes refuted records
-        ctx = memory.gather(conn, sid, "Portland")
+        ctx = memory.gather(conn, db.start_session(conn), "Portland")
         prompt = memory.build_system_prompt(ctx)
         assert "You are Maya." in prompt
         assert "current_drink" in prompt
         assert "lives_in" not in prompt
+        assert "Portland" not in prompt
     finally:
         conn.close()
 
@@ -187,3 +189,17 @@ def test_citemem_hybrid_embeddings_roundtrip(isolated_env, monkeypatch):
         assert hits[0]["key"] == "favorite_drink"
     finally:
         mem.close()
+
+@pytest.mark.parametrize("reply", [
+    {"complete": False, "processed_ids": ["msg:1"], "changes": []},
+    {"complete": True, "processed_ids": [], "changes": []},
+    {"complete": True, "processed_ids": ["msg:1"]},
+])
+def test_incomplete_batch_stays_pending_for_retry(isolated_env, monkeypatch, reply):
+    citemem_store.ingest_message(1, "user", "I love music", "2026-05-01T00:00:00Z")
+    monkeypatch.setattr(citemem_store.providers, "chat_once", lambda _: json.dumps(reply))
+    with pytest.raises(citemem_store.ValidationError):
+        citemem_store.process_pending_once()
+    assert citemem_store.memory_status()["pending_sources"] == 1
+    reply.update(complete=True, processed_ids=["msg:1"], changes=[])
+    assert citemem_store.process_pending_once()["processed_sources"] == 1

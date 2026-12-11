@@ -22,7 +22,7 @@ export const IS_EMBEDDED_IN_MAYA = BASE_PREFIX === "/scrapbook";
 
 function getMayaToken(): string {
   try {
-    return localStorage.getItem("maya_token") || "";
+    return localStorage.getItem("mayakeeps_token") || "";
   } catch {
     return "";
   }
@@ -37,14 +37,9 @@ export function assetUrl(url: string): string {
   if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) {
     return url;
   }
-  const full =
-    BASE_PREFIX && url.startsWith(BASE_PREFIX + "/")
-      ? url
-      : `${BASE_PREFIX}${url.startsWith("/") ? url : `/${url}`}`;
-  const tok = IS_EMBEDDED_IN_MAYA ? getMayaToken() : "";
-  if (!tok) return full;
-  const sep = full.includes("?") ? "&" : "?";
-  return `${full}${sep}token=${encodeURIComponent(tok)}`;
+  return BASE_PREFIX && url.startsWith(BASE_PREFIX + "/")
+    ? url
+    : `${BASE_PREFIX}${url.startsWith("/") ? url : `/${url}`}`;
 }
 
 export function formatEstCost(
@@ -68,9 +63,16 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
   const tok = IS_EMBEDDED_IN_MAYA ? getMayaToken() : "";
   const authHeaders: Record<string, string> = tok ? { Authorization: `Bearer ${tok}` } : {};
   const res = await fetch(apiUrl(url), {
-    headers: { "Content-Type": "application/json", ...authHeaders, ...(init?.headers || {}) },
     ...init,
+    headers: { "Content-Type": "application/json", ...authHeaders, ...(init?.headers || {}) },
   });
+  if (res.status === 401 && IS_EMBEDDED_IN_MAYA && url === "/api/health") {
+    const entered = window.prompt("Enter MayaKeeps web access token:")?.trim();
+    if (entered) {
+      localStorage.setItem("mayakeeps_token", entered);
+      return req<T>(url, init);
+    }
+  }
   if (!res.ok) {
     let msg = `Request failed (${res.status})`;
     try {
@@ -122,14 +124,12 @@ export const api = {
     date: string,
     opts: { vibe: string; sticker_count: StickerCountOption; replace_existing?: boolean }
   ) => {
-    const tok = IS_EMBEDDED_IN_MAYA ? getMayaToken() : "";
-    const tokParam = tok ? `&token=${encodeURIComponent(tok)}` : "";
     return apiUrl(
       `/api/days/${date}/illustrate/stream?vibe=${encodeURIComponent(
         opts.vibe
       )}&sticker_count=${encodeURIComponent(opts.sticker_count)}&replace_existing=${
         opts.replace_existing ?? true
-      }${tokParam}`
+      }`
     );
   },
 
@@ -137,14 +137,12 @@ export const api = {
     yearMonth: string,
     opts: { vibe: string; sticker_count: StickerCountOption; only_unillustrated: boolean }
   ) => {
-    const tok = IS_EMBEDDED_IN_MAYA ? getMayaToken() : "";
-    const tokParam = tok ? `&token=${encodeURIComponent(tok)}` : "";
     return apiUrl(
       `/api/months/${yearMonth}/illustrate/stream?vibe=${encodeURIComponent(
         opts.vibe
       )}&sticker_count=${encodeURIComponent(opts.sticker_count)}&only_unillustrated=${
         opts.only_unillustrated
-      }${tokParam}`
+      }`
     );
   },
 
