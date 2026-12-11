@@ -22,7 +22,7 @@
   <img src="docs/media/mayakeeps-demo.gif" alt="MayaKeeps live walkthrough: Chat, CiteMem Memory Inspector, Verify &amp; Refute invalidation, Themes, and Keepsake Scrapbook" width="100%" />
 </p>
 
-> 🎬 **Watch the 15-second Launch Trailer (with audio):** [`mayakeeps-promo.mp4`](https://github.com/madaxx01/mayakeeps/releases/download/v0.1.0/mayakeeps-promo.mp4) · **Full UI Walkthrough MP4:** [`mayakeeps-demo.mp4`](https://github.com/madaxx01/mayakeeps/releases/download/v0.1.0/mayakeeps-demo.mp4)
+> 🎬 **Watch the 16-second Launch Trailer (with audio):** [`mayakeeps-promo.mp4`](https://github.com/madaxx01/mayakeeps/releases/download/v0.1.0/mayakeeps-promo.mp4) · **Full UI Walkthrough MP4:** [`mayakeeps-demo.mp4`](https://github.com/madaxx01/mayakeeps/releases/download/v0.1.0/mayakeeps-demo.mp4)
 
 ---
 
@@ -97,6 +97,11 @@ Prefer the terminal? Run `mayakeeps` for the CLI companion.
     </td>
   </tr>
 </table>
+
+<p align="center">
+  <img src="docs/media/sticker-calendar.png" alt="Keepsake Sticker Calendar — a full month of illustrated daily journal stickers" width="100%" />
+  <br /><sub><strong>Keepsake Sticker Calendar</strong> — watch a whole month of journal entries come alive as daily illustrated stickers</sub>
+</p>
 
 <p align="center">
   <img src="docs/media/sticker-drawer.png" alt="Keepsake Sticker &amp; Snapshot Drawer — reusable library of AI-illustrated die-cut gouache stickers" width="100%" />
