@@ -16,7 +16,7 @@ class Worker(threading.Thread):
         backoff: float = 1.5,
     ):
         super().__init__(daemon=True, name="mayakeeps-citemem-worker")
-        self._stop = threading.Event()
+        self._stop_event = threading.Event()
         self._wake = threading.Event()
         self.interval_start = interval_start
         self.interval_max = interval_max
@@ -29,14 +29,14 @@ class Worker(threading.Thread):
         self._wake.set()
 
     def stop(self) -> None:
-        self._stop.set()
+        self._stop_event.set()
         self._wake.set()
 
     def run(self) -> None:
-        while not self._stop.is_set():
+        while not self._stop_event.is_set():
             self._wake.clear()
             self._wake.wait(timeout=self.interval)
-            if self._stop.is_set():
+            if self._stop_event.is_set():
                 break
             worked = False
             try:
