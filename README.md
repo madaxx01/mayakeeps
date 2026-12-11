@@ -22,7 +22,7 @@
   <img src="docs/media/mayakeeps-demo.gif" alt="MayaKeeps live walkthrough: Chat, CiteMem Memory Inspector, Verify &amp; Refute invalidation, Themes, and Keepsake Scrapbook" width="100%" />
 </p>
 
-> 🎬 **Watch the 17-second Launch Trailer (with audio):** [`mayakeeps-promo.mp4`](https://github.com/madaxx01/mayakeeps/releases/download/v0.1.0/mayakeeps-promo.mp4) · **Full UI Walkthrough MP4:** [`mayakeeps-demo.mp4`](https://github.com/madaxx01/mayakeeps/releases/download/v0.1.0/mayakeeps-demo.mp4)
+> 🎬 **Watch the 15-second Launch Trailer (with audio):** [`mayakeeps-promo.mp4`](https://github.com/madaxx01/mayakeeps/releases/download/v0.1.0/mayakeeps-promo.mp4) · **Full UI Walkthrough MP4:** [`mayakeeps-demo.mp4`](https://github.com/madaxx01/mayakeeps/releases/download/v0.1.0/mayakeeps-demo.mp4)
 
 ---
 
