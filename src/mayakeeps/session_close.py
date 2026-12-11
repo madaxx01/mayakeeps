@@ -100,7 +100,9 @@ def _extract_action_items(conn, session_id: int, messages: list[dict]) -> None:
             elif kind == "reminder_add" and item.get("title") and item.get("when"):
                 when_str = str(item["when"])
                 parsed = timeparse.parse(when_str)
-                occurs_at = parsed.isoformat() if parsed else when_str
+                if parsed is None:
+                    raise ValueError("Invalid or ambiguous reminder time")
+                occurs_at = parsed.isoformat()
                 db.add_reminder(
                     conn,
                     str(item["title"]),

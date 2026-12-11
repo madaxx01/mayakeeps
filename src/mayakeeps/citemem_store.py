@@ -337,12 +337,11 @@ def _completion_callback(
         fn = chat_once_fn or providers.chat_once
         raw_text = fn(_build_extraction_messages(request))
         parsed = _extract_json_object(raw_text)
-        changes = _sanitize_changes(parsed.get("changes") or [], request)
-        return {
-            "complete": True,
-            "processed_ids": [s["source_id"] for s in request["new_sources"]],
-            "changes": changes,
-        }
+        # CiteMem validates the model's acknowledgement before advancing the checkpoint.
+        if not isinstance(parsed.get("changes"), list):
+            raise ValidationError("Expected a list of memory changes")
+        parsed["changes"] = _sanitize_changes(parsed["changes"], request)
+        return parsed
 
     return _run
 
@@ -586,6 +585,10 @@ def gather_memory(query: str, *, path: Optional[Path] = None) -> dict[str, Any]:
         ][: config.TOP_K_RELEVANT_FACTS]
 
         return {
+            "latest_refutation": max(
+                (r["observed_at"] for r in all_records if r["status"] == "refuted"),
+                default=None,
+            ),
             "friend_profile": friend_profile,
             "maya_profile": maya_profile,
             "friend_records": friend_records,

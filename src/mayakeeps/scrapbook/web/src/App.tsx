@@ -80,6 +80,7 @@ export default function App() {
     current: number;
     total: number;
     cost: number;
+    preview?: string;
   } | null>(null);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -225,7 +226,8 @@ export default function App() {
             : "spread";
         setView(initView);
 
-        const [h, dRes] = await Promise.all([api.health(), api.listDays()]);
+        const h = await api.health();
+        const dRes = await api.listDays();
         setHealth(h);
         if (h.settings) {
           setAiSettings(h.settings);
@@ -332,10 +334,10 @@ export default function App() {
     esRef.current = null;
     setIsIllustrating(false);
     setIllustrateProgress(null);
-    if (activeDate) loadDay(activeDate);
+    refreshStickers();
     refreshDays();
     refreshUsage();
-    showToast("Illustration stopped — finished stickers were kept.");
+    showToast("Illustration stopped. The last saved page was kept.");
   };
 
   const handleIllustrateDay = () => {
@@ -359,28 +361,20 @@ export default function App() {
 
     es.addEventListener("progress", (ev) => {
       const d = JSON.parse((ev as MessageEvent).data);
-      setIllustrateProgress({
+      setIllustrateProgress((prev) => ({
         message: d.message || "Working...",
         current: d.current ?? 0,
         total: d.total ?? 2,
         cost: d.cost_so_far_usd ?? 0,
-      });
-      if (d.stage === "analyzed" && stickerCount !== "0") {
-        // Clear previous AI stickers in UI as fresh ones arrive
-        setDayDetail((cur) =>
-          cur ? { ...cur, items: cur.items.filter((i) => i.kind !== "sticker") } : cur
-        );
-      }
+        preview: prev?.preview,
+      }));
     });
 
     es.addEventListener("sticker_ready", (ev) => {
       const d = JSON.parse((ev as MessageEvent).data);
-      if (d.item) {
-        setDayDetail((cur) =>
-          cur ? { ...cur, items: [...cur.items, d.item] } : cur
-        );
-      }
+      // The preview isn't an editable placement until the page commits.
       setIllustrateProgress((prev) => ({
+        preview: d.item?.image_url,
         message: prev?.message || "Painting next sticker...",
         current: d.current ?? (prev?.current || 1),
         total: d.total ?? (prev?.total || 2),
@@ -394,7 +388,7 @@ export default function App() {
       esRef.current = null;
       setIsIllustrating(false);
       setIllustrateProgress(null);
-      if (d.day) setDayDetail(d.day);
+      if (d.day) setDayDetail((cur) => cur?.date === d.day.date ? d.day : cur);
       if (d.usage) setUsage(d.usage);
       refreshDays();
       refreshStickers();
@@ -415,6 +409,8 @@ export default function App() {
       esRef.current = null;
       setIsIllustrating(false);
       setIllustrateProgress(null);
+      refreshStickers();
+      refreshUsage();
       showToast(msg);
     });
   };

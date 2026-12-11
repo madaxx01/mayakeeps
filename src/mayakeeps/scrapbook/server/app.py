@@ -402,6 +402,48 @@ def _parse_sticker_count(raw: int | str) -> int | str:
         return "auto"
 
 
+def _prepare_sticker(date_str: str, idx: int, moment: dict, png_bytes: bytes, vibe: str) -> dict:
+    # Keep each finished image in the library even if a later image fails.
+    url = _save_sticker_file(date_str, png_bytes, prefix="ai")
+    label = moment.get("label") or f"Moment {idx + 1}"
+    prompt = moment.get("art_prompt") or ""
+    asset = db.ensure_sticker_asset(url, label=label, prompt=prompt, vibe=vibe)
+    return {
+        "id": uuid.uuid4().hex[:12],
+        "asset_id": asset["id"],
+        "kind": "sticker",
+        "label": label,
+        "prompt": prompt,
+        "vibe": vibe,
+        "image_url": url,
+        "source_paragraph_id": moment.get("source_paragraph_id"),
+        "source_quote": moment.get("source_quote"),
+        "frame_style": "diecut",
+        **COLLAGE_SLOTS[idx % len(COLLAGE_SLOTS)],
+    }
+
+
+def _finish_illustration(date_str: str, analysis: dict, stickers: list[dict], replace: bool):
+    patch = {
+        "title": analysis.get("day_title"),
+        "mood": analysis.get("mood"),
+        "mood_emoji": analysis.get("mood_emoji"),
+        "mood_color": analysis.get("mood_color"),
+        "palette": analysis.get("palette") or [],
+        "illustrated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    hero_url = None
+    if stickers:
+        hero = next(
+            (item for item, moment in zip(stickers, analysis["moments"]) if moment.get("is_hero")),
+            stickers[0],
+        )
+        patch["hero_item_id"] = hero["id"]
+        hero_url = hero["image_url"]
+    db.save_illustration(date_str, stickers, patch, replace_existing=replace)
+    return hero_url
+
+
 @app.get("/api/days/{date_str}/illustrate/stream")
 async def illustrate_day_stream(
     date_str: str,
@@ -479,10 +521,7 @@ async def illustrate_day_stream(
             },
         )
 
-        if replace_existing and moments:
-            db.delete_ai_stickers_for_day(date_str)
-
-        hero_id: str | None = None
+        stickers = []
         mood_hint = analysis.get("mood") or ""
 
         for idx, moment in enumerate(moments):
@@ -507,17 +546,8 @@ async def illustrate_day_stream(
                     settings=ai_settings,
                 )
             except Exception as exc:
-                yield _sse(
-                    "progress",
-                    {
-                        "stage": "warning",
-                        "message": f'Skipped "{label}": {exc}',
-                        "current": idx + 2,
-                        "total": total_steps,
-                        "cost_so_far_usd": round(cost_so_far, 4),
-                    },
-                )
-                continue
+                yield _sse("error", {"message": f"Could not paint {label}: {exc}. Page unchanged."})
+                return
 
             cost_so_far += pricing["image_1k_usd"]
             db.record_ai_usage(
@@ -527,29 +557,8 @@ async def illustrate_day_stream(
                 images_generated=1,
                 estimated_cost_usd=pricing["image_1k_usd"],
             )
-            image_url = _save_sticker_file(date_str, png_bytes, prefix="ai")
-            slot = COLLAGE_SLOTS[idx % len(COLLAGE_SLOTS)]
-            item = db.create_item(
-                date_str,
-                kind="sticker",
-                label=label,
-                prompt=moment.get("art_prompt") or "",
-                vibe=vibe,
-                image_url=image_url,
-                source_paragraph_id=moment.get("source_paragraph_id"),
-                source_quote=moment.get("source_quote"),
-                x=slot["x"],
-                y=slot["y"],
-                width=slot["width"],
-                height=slot["height"],
-                rotation=slot["rotation"],
-                frame_style="diecut",
-            )
-            if moment.get("is_hero") and hero_id is None:
-                hero_id = item["id"]
-            elif hero_id is None:
-                hero_id = item["id"]
-
+            item = _prepare_sticker(date_str, idx, moment, png_bytes, vibe)
+            stickers.append(item)
             yield _sse(
                 "sticker_ready",
                 {
@@ -560,17 +569,9 @@ async def illustrate_day_stream(
                 },
             )
 
-        day_patch: dict[str, Any] = {
-            "title": analysis.get("day_title"),
-            "mood": analysis.get("mood"),
-            "mood_emoji": analysis.get("mood_emoji"),
-            "mood_color": analysis.get("mood_color"),
-            "palette": analysis.get("palette") or [],
-            "illustrated_at": datetime.now(timezone.utc).isoformat(),
-        }
-        if hero_id:
-            day_patch["hero_item_id"] = hero_id
-        db.upsert_day_record(date_str, **day_patch)
+        if await request.is_disconnected():
+            return
+        _finish_illustration(date_str, analysis, stickers, replace_existing)
 
         yield _sse(
             "done",
@@ -665,10 +666,8 @@ async def illustrate_month_stream(
                     estimated_cost_usd=day_cost,
                 )
                 moments = analysis.get("moments") or []
-                hero_id: str | None = None
-                hero_url: str | None = None
+                stickers = []
                 if moments:
-                    db.delete_ai_stickers_for_day(d_str)
                     for m_idx, moment in enumerate(moments):
                         if await request.is_disconnected():
                             return
@@ -686,39 +685,11 @@ async def illustrate_month_stream(
                             images_generated=1,
                             estimated_cost_usd=pricing["image_1k_usd"],
                         )
-                        image_url = _save_sticker_file(d_str, png_bytes, prefix="ai")
-                        slot = COLLAGE_SLOTS[m_idx % len(COLLAGE_SLOTS)]
-                        item = db.create_item(
-                            d_str,
-                            kind="sticker",
-                            label=moment.get("label") or f"Moment {m_idx + 1}",
-                            prompt=moment.get("art_prompt") or "",
-                            vibe=vibe,
-                            image_url=image_url,
-                            source_paragraph_id=moment.get("source_paragraph_id"),
-                            source_quote=moment.get("source_quote"),
-                            x=slot["x"],
-                            y=slot["y"],
-                            width=slot["width"],
-                            height=slot["height"],
-                            rotation=slot["rotation"],
-                            frame_style="diecut",
-                        )
-                        if moment.get("is_hero") or hero_id is None:
-                            hero_id = item["id"]
-                            hero_url = image_url
+                        stickers.append(_prepare_sticker(d_str, m_idx, moment, png_bytes, vibe))
 
-                patch: dict[str, Any] = {
-                    "title": analysis.get("day_title"),
-                    "mood": analysis.get("mood"),
-                    "mood_emoji": analysis.get("mood_emoji"),
-                    "mood_color": analysis.get("mood_color"),
-                    "palette": analysis.get("palette") or [],
-                    "illustrated_at": datetime.now(timezone.utc).isoformat(),
-                }
-                if hero_id:
-                    patch["hero_item_id"] = hero_id
-                db.upsert_day_record(d_str, **patch)
+                if await request.is_disconnected():
+                    return
+                hero_url = _finish_illustration(d_str, analysis, stickers, replace=True)
                 completed += 1
                 yield _sse(
                     "day_done",
@@ -798,54 +769,13 @@ async def illustrate_day(date_str: str, req: IllustrateDayRequest) -> dict[str, 
 
     results = await asyncio.gather(*[_gen_one(i, m) for i, m in enumerate(moments)], return_exceptions=True)
 
-    if req.replace_existing:
-        db.delete_ai_stickers_for_day(date_str)
-
-    hero_id: str | None = None
-    created_any = False
-
+    stickers = []
     for res in results:
-        if isinstance(res, Exception):
-            continue
+        if isinstance(res, BaseException):
+            raise HTTPException(status_code=502, detail=f"Sticker generation failed: {res}")
         idx, moment, png_bytes = res
-        image_url = _save_sticker_file(date_str, png_bytes, prefix="ai")
-        slot = COLLAGE_SLOTS[idx % len(COLLAGE_SLOTS)]
-        item = db.create_item(
-            date_str,
-            kind="sticker",
-            label=moment.get("label") or f"Moment {idx + 1}",
-            prompt=moment.get("art_prompt") or "",
-            vibe=req.vibe,
-            image_url=image_url,
-            source_paragraph_id=moment.get("source_paragraph_id"),
-            source_quote=moment.get("source_quote"),
-            x=slot["x"],
-            y=slot["y"],
-            width=slot["width"],
-            height=slot["height"],
-            rotation=slot["rotation"],
-            frame_style="diecut",
-        )
-        created_any = True
-        if moment.get("is_hero") and hero_id is None:
-            hero_id = item["id"]
-        elif hero_id is None:
-            hero_id = item["id"]
-
-    if not created_any:
-        first_err = next((str(r) for r in results if isinstance(r, Exception)), "Unknown error")
-        raise HTTPException(status_code=502, detail=f"Sticker generation failed: {first_err}")
-
-    db.upsert_day_record(
-        date_str,
-        title=analysis.get("day_title"),
-        mood=analysis.get("mood"),
-        mood_emoji=analysis.get("mood_emoji"),
-        mood_color=analysis.get("mood_color"),
-        palette=analysis.get("palette") or [],
-        hero_item_id=hero_id,
-        illustrated_at=datetime.now(timezone.utc).isoformat(),
-    )
+        stickers.append(_prepare_sticker(date_str, idx, moment, png_bytes, req.vibe))
+    _finish_illustration(date_str, analysis, stickers, req.replace_existing)
 
     return _build_day_payload(date_str)
 

@@ -61,6 +61,7 @@ interface JournalSpreadProps {
     current: number;
     total: number;
     cost: number;
+    preview?: string;
   } | null;
   onCancelIllustrate: () => void;
   isRegenerating: boolean;
@@ -662,6 +663,9 @@ export const JournalSpread: React.FC<JournalSpreadProps> = ({
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.84rem", fontWeight: 600 }}>
               <Loader2 size={15} className="spin" />
+              {illustrateProgress.preview && (
+                <img src={assetUrl(illustrateProgress.preview)} width={36} height={36} alt="Sticker preview" />
+              )}
               <span>{illustrateProgress.message}</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>

@@ -4,6 +4,7 @@ __pycache__/
 venv/
 *.egg-info/
 build/
+node_modules/
 dist/
 !src/mayakeeps/scrapbook/web/dist/
 

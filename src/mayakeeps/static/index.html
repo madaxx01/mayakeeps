@@ -639,6 +639,7 @@ document.getElementById('file-input').onchange = async e => {
 document.getElementById('btn-end').onclick = async () => {
   try {
     await api('/end', { method: 'POST' });
+    document.querySelectorAll('.approval-card button').forEach(b => b.disabled = true);
     appendMsg('system-note', 'Session ended — CiteMem is syncing memories & summary in the background. Fresh session started.');
   } catch (e) { appendMsg('system-note', 'End session error: ' + e.message); }
 };
@@ -890,6 +891,16 @@ async function loadModelsDrawer() {
     const gemDisc = document.getElementById('m-gem-disc');
     if (gemDisc) gemDisc.onclick = async () => { await api('/models/gemini/disconnect', { method: 'POST' }); await initApp(); loadModelsDrawer(); };
 
+    for (const [role, localModel] of [['chat', st.local_chat_model], ['ext', st.local_extraction_model]]) {
+      const provider = document.getElementById('m-' + role + '-prov');
+      const model = document.getElementById('m-' + role + '-model');
+      const originalProvider = provider.value;
+      const originalModel = model.value;
+      provider.onchange = () => {
+        if (provider.value === originalProvider) model.value = originalModel;
+        else if (provider.value === 'local') model.value = localModel;
+      };
+    }
     document.getElementById('m-apply').onclick = async () => {
       const msg = document.getElementById('m-apply-msg');
       try {
@@ -951,6 +962,7 @@ async function loadTasksDrawer() {
           <input id="new-rem-when" placeholder="e.g. tomorrow at 9am" style="width:160px" />
           <button class="small primary" id="add-rem">Add</button>
         </div>
+        <div role="alert" id="reminder-error"></div>
         ${rems.pending.map(r => `
           <div class="row" style="justify-content:space-between">
             <span>${esc(r.title)} <span class="muted">(${esc(r.occurs_at)})</span></span>
@@ -983,8 +995,12 @@ async function loadTasksDrawer() {
       const t = document.getElementById('new-rem-title').value.trim();
       const w = document.getElementById('new-rem-when').value.trim();
       if (!t || !w) return;
-      await api('/reminders', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ title: t, occurs_at: w }) });
-      loadTasksDrawer();
+      try {
+        await api('/reminders', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ title: t, occurs_at: w }) });
+        loadTasksDrawer();
+      } catch (e) {
+        document.getElementById('reminder-error').textContent = e.message;
+      }
     };
     body.querySelectorAll('[data-rem-done]').forEach(b => b.onclick = async () => {
       await api(`/reminders/${b.dataset.remDone}/status`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ status: 'attended' }) });
@@ -1055,7 +1071,7 @@ async function startRealtimeVoice() {
             method: 'POST', headers: {'Content-Type':'application/json'},
             body: JSON.stringify({ role: 'user', content: msg.transcript }),
           }).catch(() => {});
-        } else if (msg.type === 'response.audio_transcript.done' && msg.transcript) {
+        } else if (msg.type === 'response.output_audio_transcript.done' && msg.transcript) {
           appendMsg('assistant', msg.transcript);
           api('/realtime/turn', {
             method: 'POST', headers: {'Content-Type':'application/json'},

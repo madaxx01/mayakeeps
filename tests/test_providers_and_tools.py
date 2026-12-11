@@ -93,3 +93,22 @@ def test_tools_workspace_confinement_blocks_escape_and_secrets(tmp_path, monkeyp
         assert False, "should have blocked .env"
     except tools.ToolError:
         pass
+
+
+def test_local_models_follow_saved_selection(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    monkeypatch.setattr(config, "state_root", lambda: tmp_path)
+    monkeypatch.setattr(config, "CHAT_OPENAI_URL", "")
+    chatgpt.save_settings(dict(chat_provider="local", chat_model="chat-test",
+                               extraction_provider="local", extraction_model="extract-test"))
+    ollama = Mock()
+    ollama.chat.side_effect = [
+        [{"done": True, "message": {"content": "hello"}}],
+        {"message": {"content": "ok"}},
+    ]
+    monkeypatch.setattr(providers, "_ollama_client", lambda host: ollama)
+    messages = [{"role": "user", "content": "test"}]
+    assert "".join(providers.chat_stream(messages)) == "hello"
+    assert providers.chat_once(messages) == "ok"
+    assert [call.kwargs["model"] for call in ollama.chat.call_args_list] == ["chat-test", "extract-test"]

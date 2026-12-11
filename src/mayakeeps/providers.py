@@ -89,13 +89,13 @@ def _ollama_client(host: str):
     return ollama.Client(host=host, timeout=_TIMEOUT)
 
 
-def _ollama_chat_stream(messages: list[dict]) -> Iterator[str]:
+def _ollama_chat_stream(messages: list[dict], model: str) -> Iterator[str]:
     client = _ollama_client(config.CHAT_OLLAMA_HOST)
     from .multimodal import convert
 
-    with usage.request("ollama", config.CHAT_MODEL) as call:
+    with usage.request("ollama", model) as call:
         response = client.chat(
-            model=config.CHAT_MODEL,
+            model=model,
             messages=convert(messages, "ollama"),
             stream=True,
             options={"num_ctx": config.NUM_CTX},
@@ -116,12 +116,12 @@ def _ollama_chat_stream(messages: list[dict]) -> Iterator[str]:
                 response.close()
 
 
-def _openai_compat_chat_stream(messages: list[dict]) -> Iterator[str]:
+def _openai_compat_chat_stream(messages: list[dict], model: str) -> Iterator[str]:
     from .multimodal import convert
 
-    with usage.request("openai-compatible", config.CHAT_MODEL) as call:
+    with usage.request("openai-compatible", model) as call:
         body = {
-            "model": config.CHAT_MODEL,
+            "model": model,
             "messages": convert(messages, "openai"),
             "stream": True,
             "stream_options": {"include_usage": True},
@@ -177,10 +177,11 @@ def chat_stream(messages: list[dict]) -> Iterator[str]:
     if provider == "gemini":
         yield from gemini.stream(messages, selected["chat_model"])
         return
+    model = selected["chat_model"] or config.CHAT_MODEL
     raw = (
-        _openai_compat_chat_stream(messages)
+        _openai_compat_chat_stream(messages, model)
         if config.CHAT_OPENAI_URL
-        else _ollama_chat_stream(messages)
+        else _ollama_chat_stream(messages, model)
     )
     yield from _strip_think_stream(raw)
 
@@ -198,9 +199,10 @@ def chat_once(messages: list[dict]) -> str:
     if provider == "gemini":
         return "".join(gemini.stream(messages, selected["extraction_model"], max_chars=64000))
     client = _ollama_client(config.EXTRACTION_OLLAMA_HOST)
-    with usage.request("ollama", config.EXTRACTION_MODEL) as call:
+    model = selected["extraction_model"] or config.EXTRACTION_MODEL
+    with usage.request("ollama", model) as call:
         response = client.chat(
-            model=config.EXTRACTION_MODEL,
+            model=model,
             messages=messages,
             stream=False,
             options={"num_ctx": config.NUM_CTX, "num_predict": config.EXTRACTION_NUM_PREDICT},
