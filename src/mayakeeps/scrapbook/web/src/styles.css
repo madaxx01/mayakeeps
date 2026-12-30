@@ -35,10 +35,10 @@
   --summary-bg: rgba(235, 224, 204, 0.45);
   --border-warm: rgba(92, 75, 64, 0.14);
   --shadow-book: 0 28px 65px -20px rgba(46, 34, 24, 0.34), 0 8px 20px -8px rgba(46, 34, 24, 0.18);
-  --font-display: "Fraunces", Georgia, serif;
-  --font-body: "Lora", Georgia, serif;
-  --font-hand: "Caveat", cursive;
-  --font-ui: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Fraunces", Georgia, serif, "Noto Color Emoji";
+  --font-body: "Lora", Georgia, serif, "Noto Color Emoji";
+  --font-hand: "Caveat", cursive, "Noto Color Emoji";
+  --font-ui: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif, "Noto Color Emoji";
 }
 
 [data-theme="botanical"] {

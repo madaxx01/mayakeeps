@@ -42,6 +42,8 @@ Issues = "https://github.com/madaxx01/mayakeeps/issues"
 [project.scripts]
 mayakeeps = "mayakeeps.__main__:main"
 mayakeeps-web = "mayakeeps.web:serve"
+mayakeeps-widget = "mayakeeps.widget:main"
+mayakeeps-mcp = "mayakeeps.mcp_server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -49,6 +51,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 mayakeeps = [
     "static/*.html",
+    "static/fonts/*",
     "scrapbook/web/dist/*",
     "scrapbook/web/dist/assets/*",
 ]

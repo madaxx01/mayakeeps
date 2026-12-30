@@ -4,8 +4,10 @@ export interface VibeOption {
   prompt: string;
 }
 
+export type ScrapbookProvider = "gemini" | "gemini_sub" | "openai" | "chatgpt";
+
 export interface TextModelOption {
-  provider: "gemini" | "openai" | "chatgpt";
+  provider: ScrapbookProvider;
   id: string;
   name: string;
   desc: string;
@@ -15,11 +17,20 @@ export interface TextModelOption {
 }
 
 export interface ImageModelOption {
-  provider: "gemini" | "openai" | "chatgpt";
+  provider: ScrapbookProvider;
   id: string;
   name: string;
   desc: string;
   per_image_usd: number;
+}
+
+export interface ProviderVerifyResult {
+  ok: boolean;
+  provider: string;
+  latency_ms?: number;
+  error?: string;
+  text_models: TextModelOption[];
+  image_models: ImageModelOption[];
 }
 
 export interface ProviderCatalog {
@@ -28,9 +39,9 @@ export interface ProviderCatalog {
 }
 
 export interface AISettings {
-  text_provider: "gemini" | "openai" | "chatgpt";
+  text_provider: ScrapbookProvider;
   text_model: string;
-  image_provider: "gemini" | "openai" | "chatgpt";
+  image_provider: ScrapbookProvider;
   image_model: string;
 }
 
@@ -60,12 +71,24 @@ export interface UsageSummary {
   };
 }
 
+export interface ProviderAuthInfo {
+  connected: boolean;
+  auth_mode: string;
+  source: string;
+  email?: string;
+  login?: {state: string; message: string};
+  oauth_configured?: boolean;
+  adc_available?: boolean;
+}
+
 export interface HealthInfo {
   ok: boolean;
   maya_db_connected: boolean;
   gemini_configured: boolean;
+  gemini_sub_configured?: boolean;
   openai_configured?: boolean;
   chatgpt_configured?: boolean;
+  provider_auth?: Record<string, ProviderAuthInfo>;
   vibes: Record<string, VibeOption>;
   providers?: ProviderCatalog;
   settings?: AISettings;

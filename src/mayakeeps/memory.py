@@ -33,7 +33,13 @@ class Context:
 
 
 def load_persona() -> str:
-    p = Path(config.PERSONA_PATH)
+    try:
+        from . import companion
+        p = companion.active_persona_path()
+    except Exception:
+        p = Path(config.PERSONA_PATH)
+    if not p.exists():
+        p = Path(config.PERSONA_PATH)
     if not p.exists():
         raise FileNotFoundError(
             f"Persona file not found at {p}. Make sure persona/maya.md exists."
@@ -222,6 +228,12 @@ def build_system_prompt(ctx: Context) -> str:
     parts.append(ctx.persona)
     parts.append(temporal.clock_context())
     parts.append(temporal.policy_text())
+    try:
+        from . import companion
+        os_prof = companion.get_os_profile()
+        parts.append("## Host Operating System\n\n" + os_prof["prompt_hint"])
+    except Exception:
+        pass
     parts.append(
         "## Grounding\n\n"
         "Anchor yourself to the current request clock above. Match your tone to the time of day "

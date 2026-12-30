@@ -4,6 +4,7 @@ import type {
   DaySummary,
   HealthInfo,
   PricingInfo,
+  ProviderVerifyResult,
   ScrapbookItem,
   StickerAsset,
   StickerCountOption,
@@ -93,6 +94,17 @@ export const api = {
     req<{ settings: AISettings; pricing: PricingInfo }>("/api/settings", {
       method: "PATCH",
       body: JSON.stringify(patch),
+    }),
+
+  verifyProvider: (provider: string) =>
+    req<ProviderVerifyResult>("/api/providers/verify", {
+      method: "POST",
+      body: JSON.stringify({ provider }),
+    }),
+
+  loginProvider: (provider: "gemini" | "chatgpt") =>
+    req<{ url?: string; user_code?: string; connected?: boolean; pending?: boolean; needs_oauth_config?: boolean; message?: string; source?: string }>(`/api/providers/${provider}/login`, {
+      method: "POST",
     }),
 
   usage: () => req<{ pricing: PricingInfo; usage: UsageSummary }>("/api/usage"),

@@ -467,6 +467,70 @@ def ingest_message(
         mem.close()
 
 
+def ingest_document(
+    filename: str,
+    text: str,
+    *,
+    subject: str = "friend",
+    chunk_size: int = 3500,
+    path: Optional[Path] = None,
+) -> dict[str, Any]:
+    """Ingest a user-uploaded document (PDF, DOCX, TXT, MD, etc.) into CiteMem as chunked sources."""
+    cleaned = (text or "").strip()
+    if not cleaned:
+        raise ValueError("Document contained no extractable text.")
+    subj = "maya" if subject == "maya" else "friend"
+    safe_name = re.sub(r"[^a-zA-Z0-9._-]+", "_", Path(filename or "document").name)[:48] or "document"
+    doc_id = f"{int(time.time())}-{safe_name}"
+
+    # Split cleanly on paragraph boundaries into chunks suitable for verbatim-quote extraction
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", cleaned) if p.strip()]
+    chunks: list[str] = []
+    buf: list[str] = []
+    buf_len = 0
+    for para in paragraphs:
+        if len(para) > chunk_size:
+            if buf:
+                chunks.append("\n\n".join(buf))
+                buf, buf_len = [], 0
+            for i in range(0, len(para), chunk_size):
+                chunks.append(para[i : i + chunk_size])
+            continue
+        if buf_len + len(para) + 2 > chunk_size and buf:
+            chunks.append("\n\n".join(buf))
+            buf, buf_len = [para], len(para)
+        else:
+            buf.append(para)
+            buf_len += len(para) + 2
+    if buf:
+        chunks.append("\n\n".join(buf))
+
+    now_ts = time.time()
+    mem, _ = open_memory(path=path)
+    ingested = 0
+    try:
+        for idx, chunk in enumerate(chunks, start=1):
+            source_id = f"doc:{doc_id}:p{idx}"
+            if mem.ingest(
+                source_id,
+                f"[Uploaded file: {safe_name} (part {idx}/{len(chunks)})]\n{chunk}",
+                subject=subj,
+                origin="user",
+                observed_at=now_ts,
+            ):
+                ingested += 1
+    finally:
+        mem.close()
+
+    return {
+        "filename": safe_name,
+        "chunks_ingested": ingested,
+        "total_chunks": len(chunks),
+        "chars": len(cleaned),
+        "subject": subj,
+    }
+
+
 def process_pending_once(*, path: Optional[Path] = None, max_sources: int = 24) -> dict[str, Any]:
     """Process one incremental CiteMem batch, refresh stale profiles, and index embeddings."""
     with _process_lock:
@@ -633,6 +697,29 @@ def memory_history(subject: str, key: str, *, path: Optional[Path] = None) -> li
         mem.close()
 
 
+def save_profile_note(text: str, revision: int) -> dict:
+    """Store the user's own profile separately from generated summaries."""
+    text = text.strip()
+    if not text or len(text) > 1000:
+        raise ValueError("Enter a profile of 1 to 1000 characters.")
+    mem, _ = open_memory()
+    try:
+        history = mem.history("friend", "personal_profile")
+        current = history[-1] if history else {}
+        if current.get("revision", 0) != revision:
+            raise ValueError("Your profile changed. Reopen Memories before editing.")
+        now = max(time.time(), current.get("observed_at", 0) + 1)
+        source = f"profile:{time.time_ns()}"
+        mem.ingest(source, text, subject="friend", origin="user", observed_at=now)
+        return dict(mem.revise({
+            "subject": "friend", "key": "personal_profile", "text": text,
+            "kind": "fact", "status": "asserted", "expected_revision": revision,
+            "evidence": [{"source_id": source, "quote": text}],
+        }))
+    finally:
+        mem.close()
+
+
 def verify_memory(subject: str, key: str, *, reason: str = "Confirmed by user", path: Optional[Path] = None) -> dict:
     mem, _ = open_memory(path=path)
     try:
@@ -658,6 +745,7 @@ def refute_memory(
     subject: str,
     key: str,
     *,
+    expected_revision: int | None = None,
     reason: str = "User marked this memory as no longer accurate.",
     path: Optional[Path] = None,
 ) -> dict:
@@ -668,6 +756,8 @@ def refute_memory(
         if not hist:
             raise ValidationError(f"Memory '{subject}:{key}' not found.")
         current = hist[-1]
+        if expected_revision is not None and current["revision"] != expected_revision:
+            raise ValueError("Memory has changed. Review its latest revision first.")
         now_ts = max(time.time(), current["observed_at"] + 1.0)
         corr_id = f"user-correction:{subject}:{key}:{int(now_ts * 1000)}"
         corr_text = f"Correction: forget/refute {key} — {reason.strip()}"

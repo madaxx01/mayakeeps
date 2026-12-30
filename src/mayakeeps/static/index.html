@@ -1,13 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="antigravity">
+<html lang="en" data-theme="paper">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#10141d" />
 <title>MayaKeeps — AI Journal &amp; CiteMem Memory</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="/static/fonts/fonts.css" rel="stylesheet" />
 <style>
   :root, [data-theme="warm"] {
     color-scheme: dark;
@@ -103,7 +101,7 @@
     --blue: #3b6ea5;
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif, 'Noto Color Emoji'; -webkit-font-smoothing: antialiased; }
   body { display: flex; flex-direction: column; background: radial-gradient(ellipse 90% 45% at 50% -10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%), var(--app); }
 
   header {
@@ -156,6 +154,150 @@
   .msg a { color: var(--accent); }
   .msg img { max-width: 100%; border-radius: 10px; margin-top: 8px; display: block; }
   .msg code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
+  .code-block {
+    margin: 8px 0;
+    border-radius: 10px;
+    border: 1px solid var(--rule-2);
+    background: color-mix(in srgb, var(--bg) 82%, var(--panel));
+    overflow: hidden;
+    white-space: normal;
+  }
+  .code-block-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 10px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--rule);
+    font-size: 11.5px;
+    color: var(--ink-dim);
+  }
+  .code-block pre {
+    margin: 0;
+    padding: 10px 12px;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.48;
+    white-space: pre;
+    color: var(--ink);
+  }
+  .code-block pre code { background: transparent; padding: 0; font-size: inherit; }
+
+  .model-cost-pill {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--panel-2);
+    border: 1px solid var(--rule-2);
+    color: var(--ink-dim);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .model-cost-pill:hover { border-color: var(--accent-2); color: var(--ink); }
+  .kbd-tag {
+    font-size: 10.5px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--panel);
+    border: 1px solid var(--rule-2);
+    color: var(--ink-dim);
+    font-family: inherit;
+  }
+
+  .tools-menu-wrap { position: relative; }
+  .tools-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 40;
+    min-width: 215px;
+    background: var(--panel);
+    border: 1px solid var(--rule-2);
+    border-radius: 13px;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42);
+    padding: 6px;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .tools-menu.open { display: flex; }
+  .tools-menu button {
+    width: 100%;
+    justify-content: flex-start;
+    background: transparent;
+    border-color: transparent;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+  .tools-menu button:hover { background: var(--panel-2); border-color: var(--rule); }
+  .tools-menu .tools-sep { height: 1px; background: var(--rule); margin: 3px 4px; }
+  .tools-menu .tools-theme-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+    color: var(--ink-dim);
+  }
+
+  .palette-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(0, 0, 0, 0.54);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 11vh;
+  }
+  .palette-backdrop.open { display: flex; }
+  .palette-box {
+    width: min(540px, 92vw);
+    background: var(--panel);
+    border: 1px solid var(--rule-2);
+    border-radius: 16px;
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .palette-input {
+    width: 100%;
+    padding: 14px 16px;
+    border: none;
+    border-bottom: 1px solid var(--rule);
+    background: transparent;
+    color: var(--ink);
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+  }
+  .palette-list {
+    max-height: 340px;
+    overflow-y: auto;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .palette-item {
+    width: 100%;
+    justify-content: space-between;
+    background: transparent;
+    border-color: transparent;
+    padding: 9px 12px;
+    font-size: 13.5px;
+    text-align: left;
+  }
+  .palette-item:hover, .palette-item.selected {
+    background: var(--panel-2);
+    border-color: var(--rule-2);
+  }
 
   .onboarding-card {
     margin: 24px auto; max-width: 560px; width: 100%;
@@ -235,6 +377,69 @@
   .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
   .tabs button.active { border-color: var(--accent); color: var(--accent); }
   .muted { color: var(--ink-dim); font-size: 13px; }
+  /* Shared paper palette and settings navigation */
+  [hidden] { display:none !important; }
+  [data-theme="paper"] {
+    --app:#f8f4eb; --panel:#fffdf8; --panel-2:#faf6ee; --rule:#e7ddce; --rule-2:#dbcebb;
+    --accent:#a5482c; --accent-soft:#fae7d9; --ink:#382d27; --ink-dim:#75695e;
+    --avatar-bg:#a5482c; --green:#486b4a;
+  }
+  [data-theme="paper"] main {background:radial-gradient(#c8b49442 .8px,transparent .85px) center/19px 19px}
+  .avatar {border-radius:11px;transform:rotate(-5deg)}
+  header {padding:15px 24px}
+  nav>button, nav>.nav-link, #btn-tools-menu {background:transparent;border-color:transparent}
+  nav>button[aria-current], #private-toggle[aria-pressed=true] {background:var(--accent-soft);color:var(--accent)}
+  #header-model {max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .onboarding-card {margin:auto;gap:18px;padding:clamp(22px,4vw,44px);box-shadow:0 14px 48px #4931110b}
+  .onboarding-card h2,.drawer-head h2,#models-body h3,.timeline-day {font-family:Spectral,Georgia,serif;font-weight:600}
+  .onboarding-card h2 {font-size:clamp(26px,4vw,35px);letter-spacing:-.035em;line-height:1.15}
+  .onboarding-card p {font-size:16px}
+  .onboarding-card p.muted {font-size:13px; border-top:1px solid var(--rule);padding-top:18px}
+  .onboarding-card .row>* {padding:11px 16px}
+  .welcome-mark {font-size:38px;line-height:1;color:var(--accent)}
+  #private-notice,#remembered {background:var(--accent-soft);padding:12px 16px;border-radius:14px;margin:12px;font-size:13px;line-height:1.75;max-height:25vh;overflow:auto}
+  #remembered button {margin-left:8px}
+  .composer {border:1px solid var(--rule-2);border-radius:18px;margin:12px;padding:14px;box-shadow:0 4px 20px #49311108}
+  .composer-row {align-items:center}
+  #msg-input {min-width:120px;background:transparent;border-color:transparent}
+  .draft-chips:empty {display:none}
+  #drawer-models .drawer {width:min(820px,100vw)}
+  .drawer-head h2 {font-size:22px}
+  #settings-frame {display:grid;grid-template-columns:200px minmax(0,1fr);flex:1;min-height:0}
+  #settings-tabs {display:flex;flex-direction:column;gap:4px;padding:18px 10px;background:var(--panel-2);border-right:1px solid var(--rule)}
+  #settings-tabs button {background:transparent;border:0;gap:10px;padding:12px;font-weight:500;white-space:nowrap}
+  #settings-tabs button:is(:hover,[aria-pressed=true]) {color:var(--accent);background:var(--accent-soft)}
+  #settings-scroll {overflow:auto;padding:22px;min-width:0}
+  #settings-appearance .tools-theme-row, #integrations {display:grid;gap:8px}
+  #models-body {padding:0;overflow:visible}
+  #models-body h3 {margin:0;font-size:22px}
+  #models-body p {margin:4px 0 16px;line-height:1.5}
+  #models-body :is(select,input),.setup-box textarea {max-width:100%;min-width:0}
+  #models-body select {min-width:125px}
+  #models-body .setup-box,.setup-box details {font-size:14px;overflow-wrap:anywhere}
+  details.setup-box {display:block}
+  summary {cursor:pointer}
+  .setup-box textarea {width:100%}
+  .setup-box .row + .row {margin-top:9px}
+  #integrations .setup-box {background:var(--panel)}
+  #mem-sync-msg:empty {display:none}
+  .timeline-day {margin:10px 0 0;font-size:18px;color:var(--accent)}
+  .timeline-day ~ .fact-card {border-left:3px solid var(--accent)}
+  @media(max-width:760px) {
+    header {gap:8px;padding:10px}
+    #header-engine,.kbd-tag {display:none}
+    #header-model {max-width:40vw}
+    nav {gap:2px}
+    nav>button,nav>.nav-link,#btn-tools-menu {padding:6px 7px}
+    #settings-frame {display:flex;flex-direction:column}
+    #settings-tabs {flex-direction:row;overflow:auto;flex-shrink:0;padding:8px}
+    #settings-tabs button {padding:9px}
+    #settings-scroll {padding:14px}
+    .composer-row {flex-wrap:wrap}
+    #msg-input {order:-1;flex-basis:100%}
+    #btn-send {margin-left:auto}
+    .composer {padding:9px}
+  }
 </style>
 <script>
 /* Restore theme before first paint. */
@@ -248,7 +453,7 @@ function applyTheme(theme) {
   }
   return theme;
 }
-var savedTheme = "antigravity";
+var savedTheme = "paper";
 try { savedTheme = localStorage.getItem("mayakeeps_theme") || savedTheme; } catch (e) {}
 applyTheme(savedTheme);
 </script>
@@ -256,24 +461,29 @@ applyTheme(savedTheme);
 <body>
 <header>
   <div class="brand">
-    <div class="avatar">M</div>
+    <div class="avatar" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 19V6l8 10 8-10v13M12 2l.9 2.7L16 6l-3.1 1L12 10l-1-3-3-1.3Z"/></svg></div>
     <h1>MayaKeeps</h1>
     <span class="pill" id="header-engine">CiteMem</span>
-    <span class="muted" id="header-model"></span>
+    <button class="model-cost-pill" id="header-model" title="Active AI model &amp; session estimated cost — click to open Models"></button>
   </div>
   <nav>
-    <select id="theme-select" aria-label="Color theme" title="Color theme">
-      <option value="antigravity">Antigravity</option>
-      <option value="warm">Warm</option>
-      <option value="midnight">Midnight</option>
-      <option value="paper">Paper</option>
-    </select>
-    <button id="btn-memory" title="Inspect quote-backed CiteMem memory">Memory</button>
+    <button id="nav-chat" aria-current="page">Chat</button>
+    <button id="btn-search" title="Command Palette &amp; Search">Search <span class="kbd-tag" id="kbd-palette-hint">⌘K</span></button>
+    <button id="btn-memory">Memories</button>
     <button id="btn-tasks" title="Todos, Habits &amp; Reminders">Tasks</button>
-    <a class="nav-link" href="/scrapbook/" title="Open Keepsake Illustrated Scrapbook">Scrapbook</a>
-    <button id="btn-usage">Usage</button>
-    <button id="btn-models">Models</button>
-    <button id="btn-end" title="End session, summarize, and drain CiteMem">End Session</button>
+    <a class="nav-link" href="/scrapbook/#journal">Journal</a>
+    <a class="nav-link" href="/scrapbook/">Scrapbook</a>
+    <button id="btn-models">Settings</button>
+    <div class="tools-menu-wrap">
+      <button id="btn-tools-menu" title="More tools, theme, digest, OS commands &amp; usage">Tools ▾</button>
+      <div class="tools-menu" id="tools-menu" role="menu">
+        <button id="btn-digest" role="menuitem">📊 Weekly Digest</button>
+        <button id="btn-commands" role="menuitem">💻 OS Commands</button>
+        <button id="btn-usage" role="menuitem">💰 Usage, Budget &amp; Backup</button>
+        <div class="tools-sep"></div>
+        <button id="btn-end" class="danger" role="menuitem" title="End session, summarize, and drain CiteMem">⏹ End Session</button>
+      </div>
+    </div>
   </nav>
 </header>
 
@@ -283,15 +493,19 @@ applyTheme(savedTheme);
 </div>
 
 <main>
+  <div id="private-notice" hidden>Private chat · Text only. Your provider receives your messages. Leaving clears this conversation.</div>
   <div id="chat-log"></div>
+  <div id="remembered" hidden aria-live="polite"></div>
 
   <div class="composer">
     <div class="draft-chips" id="draft-chips"></div>
     <div class="composer-row">
       <input type="file" id="file-input" style="display:none" multiple />
+      <button id="private-toggle" aria-pressed="false" title="Chat without saving to your journal">Private</button>
       <button id="btn-attach" title="Attach image, PDF, DOCX, or text">+</button>
+      <button id="btn-ptt" title="Free Push-to-Talk Voice (uses active chat model)">🗣️</button>
       <button id="btn-voice" title="Start OpenAI Realtime live voice">Voice</button>
-      <textarea id="msg-input" rows="1" placeholder="Write what's on your mind..."></textarea>
+      <textarea autocomplete="off" id="msg-input" rows="1" placeholder="Write what's on your mind..."></textarea>
       <button class="primary" id="btn-send">Send</button>
     </div>
   </div>
@@ -301,9 +515,9 @@ applyTheme(savedTheme);
 <div class="drawer-backdrop" id="drawer-memory">
   <div class="drawer">
     <div class="drawer-head">
-      <h2>CiteMem Memory Inspector</h2>
+      <h2>Memory timeline</h2>
       <div class="row">
-        <button class="small primary" id="btn-mem-sync">Process Pending Now</button>
+        <button class="small primary" id="btn-mem-sync">Sync now</button>
         <button class="small" data-close="drawer-memory">Close</button>
       </div>
     </div>
@@ -315,10 +529,31 @@ applyTheme(savedTheme);
 <div class="drawer-backdrop" id="drawer-models">
   <div class="drawer">
     <div class="drawer-head">
-      <h2>Models, Auth &amp; Voice</h2>
+      <h2>Settings</h2>
       <button class="small" data-close="drawer-models">Close</button>
     </div>
-    <div class="drawer-body" id="models-body">Loading...</div>
+    <div id="settings-frame">
+      <div id="settings-tabs" aria-label="Settings categories"></div>
+      <div id="settings-scroll">
+        <div id="settings-appearance" class="setup-box" hidden>
+          <strong>Appearance</strong>
+        <div class="tools-theme-row">
+          <span>Theme</span>
+          <select id="theme-select" aria-label="Color theme" title="Color theme">
+            <option value="antigravity">Antigravity</option>
+            <option value="warm">Warm</option>
+            <option value="midnight">Midnight</option>
+            <option value="paper">Paper</option>
+          </select>
+        </div>
+          <label for="persona-select">Companion</label>
+    <select id="persona-select" aria-label="Persona" title="Switch Maya's persona" style="background:var(--panel-2);color:var(--ink);border:1px solid var(--rule-2);border-radius:10px;padding:6px 10px;font-size:12.5px;font-family:inherit;cursor:pointer">
+      <option value="maya">Maya (Companion)</option>
+    </select>
+        </div>
+        <div class="drawer-body" id="models-body">Loading...</div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -330,6 +565,56 @@ applyTheme(savedTheme);
       <button class="small" data-close="drawer-tasks">Close</button>
     </div>
     <div class="drawer-body" id="tasks-body">Loading...</div>
+  </div>
+</div>
+
+<!-- Command Palette (Cmd+K / Ctrl+K) -->
+<div class="palette-backdrop" id="palette-backdrop" role="dialog" aria-label="Command palette">
+  <div class="palette-box">
+    <input class="palette-input" id="palette-input" placeholder="Type a command or search journals, memories, scrapbook..." />
+    <div class="palette-list" id="palette-list"></div>
+  </div>
+</div>
+
+<!-- OS Commands Drawer -->
+<div class="drawer-backdrop" id="drawer-commands">
+  <div class="drawer">
+    <div class="drawer-head">
+      <h2>OS Command Suggestions</h2>
+      <button class="small" data-close="drawer-commands">Close</button>
+    </div>
+    <div class="drawer-body" id="commands-body">Loading OS commands...</div>
+  </div>
+</div>
+
+<!-- Weekly Digest Drawer -->
+<div class="drawer-backdrop" id="drawer-digest">
+  <div class="drawer">
+    <div class="drawer-head">
+      <h2>Weekly Reflection Digest</h2>
+      <div class="row">
+        <button class="small" id="btn-copy-digest">Copy Markdown</button>
+        <button class="small" data-close="drawer-digest">Close</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="digest-body">Loading weekly digest...</div>
+  </div>
+</div>
+
+<!-- Search Drawer -->
+<div class="drawer-backdrop" id="drawer-search">
+  <div class="drawer">
+    <div class="drawer-head">
+      <h2>Search Journal, Memories &amp; Scrapbook</h2>
+      <button class="small" data-close="drawer-search">Close</button>
+    </div>
+    <div class="drawer-body" id="search-body">
+      <div class="row">
+        <input id="search-query" placeholder="Search memories, quotes, journal entries, scrapbook..." style="flex:1" />
+        <button class="small primary" id="btn-search-go">Search</button>
+      </div>
+      <div id="search-results" class="muted">Type a keyword to search across MayaKeeps.</div>
+    </div>
   </div>
 </div>
 
@@ -351,7 +636,78 @@ const CLIENT_ID = localStorage.getItem('mayakeeps_client') || (() => {
   return id;
 })();
 
+let privateMode = false;
+let initialPrivacy = localStorage.getItem('mayakeeps_private_default') === 'true';
+let privateHistory = [];
 let draftAttachments = [];
+let uploads = 0;
+const byId = id => document.getElementById(id);
+
+window.addEventListener('pagehide', () => {
+  if (!privateMode) return;
+  privateHistory = [];
+  byId('msg-input').value = '';
+  byId('chat-log').replaceChildren();
+});
+
+async function togglePrivate() {
+  if (byId('btn-send').disabled || uploads || pttRec || byId('voice-banner').classList.contains('active')) {
+    alert('Finish the current message or voice session first.');
+    return;
+  }
+  if (!privateMode && !modelState?.settings.configured) return showSettings('providers');
+  if (!privateMode && draftAttachments.length) return alert('Finish your attachment draft first.');
+  if (!privateMode && byId('msg-input').value.trim()) return alert('Finish your draft or clear it before entering private chat.');
+  privateMode = !privateMode;
+  privateHistory = [];
+  byId('msg-input').value = '';
+  byId('chat-log').replaceChildren();
+  byId('remembered').hidden = true;
+  byId('private-notice').hidden = !privateMode;
+  byId('private-toggle').textContent = privateMode ? 'Leave private' : 'Private';
+  byId('private-toggle').setAttribute('aria-pressed', String(privateMode));
+  for (const id of ['btn-attach','btn-voice','btn-ptt','btn-end']) byId(id).disabled = privateMode;
+  if (!privateMode) await initApp();
+  byId('msg-input').focus();
+}
+byId('private-toggle').onclick = togglePrivate;
+byId('nav-chat').onclick = () => byId('msg-input').focus();
+
+const watchSources = new Map();
+let watching = false;
+async function watchMemory(id) {
+  if (id) watchSources.set('msg:' + id, Date.now() + 180000);
+  if (watching) return;
+  watching = true;
+  try {
+    while (watchSources.size) {
+      await new Promise(resolve => setTimeout(resolve, 4500));
+      for (const [source, until] of watchSources) if (Date.now() > until) watchSources.delete(source);
+      if (privateMode || document.hidden) continue;
+      const {records} = await api('/memory/list?subject=friend');
+      if (privateMode) continue;
+      const fresh = records.filter(r => r.evidence.some(e => watchSources.has(e.source_id)));
+      if (!fresh.length) continue;
+      for (const r of fresh) for (const e of r.evidence) watchSources.delete(e.source_id);
+      const box = byId('remembered');
+      box.innerHTML = `<b>Maya remembered ${fresh.length} ${fresh.length === 1 ? 'detail' : 'details'}</b>
+        <button class="small">Review</button><button class="small">Dismiss</button>
+        ${fresh.slice(0,3).map(r => `<div>${esc(r.text)} <button class="small" data-undo>Undo</button></div>`).join('')}`;
+      box.hidden = false;
+      box.children[1].onclick = () => {box.hidden = true; memorySubjectTab = 'friend'; byId('btn-memory').click();};
+      box.children[2].onclick = () => box.hidden = true;
+      box.querySelectorAll('[data-undo]').forEach((btn,i) => btn.onclick = async () => {
+        const r = fresh[i];
+        try {
+          await api('/memory/refute', {method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({subject:r.subject,key:r.key,revision:r.revision,reason:'Undone from chat'})});
+          btn.parentElement.textContent = 'Refuted. Revision history preserved.';
+        } catch (e) {alert(e.message);}
+      });
+    }
+  } catch (e) { console.warn('Memory update unavailable'); }
+  finally {watching = false;}
+}
 let modelState = null;
 let memorySubjectTab = 'friend';
 let showRefuted = false;
@@ -365,13 +721,36 @@ function esc(s) {
 }
 
 function renderMarkdown(text) {
-  let html = esc(text);
+  const blocks = [];
+  const raw = String(text ?? '').replace(/```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```/g, (_m, lang, code) => {
+    const idx = blocks.length;
+    blocks.push({ lang: (lang || 'code').trim(), code: code.replace(/\n$/, '') });
+    return `@@CODEBLOCK_${idx}@@`;
+  });
+  let html = esc(raw);
   html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, '<img alt="$1" src="$2" loading="lazy" />');
   html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
   html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
   html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/@@CODEBLOCK_(\d+)@@/g, (_m, idxStr) => {
+    const blk = blocks[Number(idxStr)];
+    if (!blk) return '';
+    return `<div class="code-block"><div class="code-block-head"><span>${esc(blk.lang)}</span><button type="button" class="small code-copy-btn">Copy</button></div><pre><code>${esc(blk.code)}</code></pre></div>`;
+  });
   return html;
 }
+
+document.getElementById('chat-log').addEventListener('click', async e => {
+  const btn = e.target.closest('.code-copy-btn');
+  if (!btn) return;
+  const codeEl = btn.closest('.code-block')?.querySelector('pre code');
+  if (!codeEl) return;
+  try {
+    await navigator.clipboard.writeText(codeEl.textContent || '');
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1200);
+  } catch (_) {}
+});
 
 async function api(path, opts = {}) {
   const headers = Object.assign({}, opts.headers || {});
@@ -410,81 +789,34 @@ function appendMsg(role, text) {
 }
 
 function renderOnboarding() {
-  const log = document.getElementById('chat-log');
-  log.innerHTML = `
-    <div class="onboarding-card">
-      <div>
-        <span class="pill">Powered by CiteMem</span>
-        <h2 style="margin-top:8px">Welcome to MayaKeeps</h2>
+  document.getElementById('chat-log').innerHTML = `
+    <section class="onboarding-card">
+      <span class="welcome-mark" aria-hidden="true">✧</span>
+      <h2>Welcome to MayaKeeps</h2>
+      <p>Talk through your day, keep the details that matter, and turn your journal into an illustrated scrapbook.</p>
+      <div class="row">
+        <button class="primary" id="onboard-advanced">Choose an AI provider</button>
+        <a class="nav-link" href="/scrapbook/#journal">Write a journal entry</a>
       </div>
-      <p>Connect your OpenAI account once — MayaKeeps will automatically configure your chat &amp; memory models. No Ollama or Docker required.</p>
-
-      <div class="setup-box">
-        <strong>Option 1 — ChatGPT Subscription ($0 API cost)</strong>
-        <p class="muted">Signs in with your ChatGPT plan and auto-configures Chat + CiteMem extraction with zero-config lexical memory.</p>
-        <div class="row">
-          <button class="primary" id="onboard-chatgpt">Continue with ChatGPT</button>
-          <span class="muted" id="onboard-chatgpt-status"></span>
-        </div>
-      </div>
-
-      <div class="setup-box">
-        <strong>Option 2 — OpenAI API Key (Full Suite)</strong>
-        <p class="muted">Unlocks Chat, CiteMem Extraction, <strong>OpenAI Hybrid Embeddings</strong>, <strong>Realtime Voice ("Dots")</strong>, and <strong>Scrapbook Stickers</strong> in one step.</p>
-        <div class="row">
-          <input type="password" id="onboard-oai-key" placeholder="sk-..." style="flex:1" />
-          <button class="primary" id="onboard-oai-save">Connect OpenAI</button>
-        </div>
-        <span class="muted" id="onboard-oai-status"></span>
-      </div>
-
-      <div class="row" style="justify-content:space-between">
-        <span class="muted">Prefer Gemini or local Ollama?</span>
-        <button class="small" id="onboard-advanced">Open Models Panel</button>
-      </div>
-    </div>
-  `;
-
-  document.getElementById('onboard-chatgpt').onclick = async () => {
-    const st = document.getElementById('onboard-chatgpt-status');
-    try {
-      const res = await api('/models/chatgpt/login', { method: 'POST' });
-      window.open(res.url, '_blank');
-      st.textContent = 'Finish sign-in in the new tab...';
-      pollChatGPTLogin(st);
-    } catch (e) { st.textContent = e.message; }
-  };
-
-  document.getElementById('onboard-oai-save').onclick = async () => {
-    const key = document.getElementById('onboard-oai-key').value.trim();
-    const st = document.getElementById('onboard-oai-status');
-    st.textContent = 'Verifying key...';
-    try {
-      await api('/models/openai/key', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ api_key: key }),
-      });
-      await initApp();
-    } catch (e) { st.textContent = e.message; }
-  };
-
-  document.getElementById('onboard-advanced').onclick = () => { loadModelsDrawer(); openDrawer('drawer-models'); };
+      <p class="muted">Your journal lives on this device. AI features send text to your selected providers. Local models are available.</p>
+    </section>`;
+  document.getElementById('onboard-advanced').onclick = () => showSettings('providers');
 }
 
-function pollChatGPTLogin(statusEl) {
-  const timer = setInterval(async () => {
-    try {
-      const st = await api('/models/status');
-      if (st.login && st.login.message && statusEl) statusEl.textContent = st.login.message;
-      if (st.connected && st.settings && st.settings.configured) {
-        clearInterval(timer);
-        await initApp();
-      } else if (st.login && st.login.state === 'error') {
-        clearInterval(timer);
-      }
-    } catch (_) {}
-  }, 1500);
+async function suggestWeeklyReview() {
+  const key = 'mayakeeps_last_review';
+  const last = Number(localStorage.getItem(key) || 0);
+  if (Date.now() - last < 7 * 86400000 || privateMode || !byId('remembered').hidden) return;
+  try {
+    const {memories} = await api('/digest/weekly');
+    if (!memories.recent_facts.length || privateMode || !byId('remembered').hidden) return;
+    const box = byId('remembered');
+    box.innerHTML = '<b>What Maya learned this week</b> <button class="small">Read weekly digest</button><button class="small">Dismiss</button>';
+    box.hidden = false;
+    box.children[1].onclick = () => {box.hidden = true; byId('btn-digest').click();};
+    box.children[2].onclick = () => box.hidden = true;
+    localStorage.setItem(key, String(Date.now()));
+  } catch (_) { /* Optional weekly reminder. */ }
 }
 
 async function initApp() {
@@ -495,14 +827,23 @@ async function initApp() {
     document.getElementById('header-engine').textContent =
       'CiteMem · ' + (emb.retrieval_mode === 'hybrid' ? 'Hybrid' : 'Lexical');
     document.getElementById('header-model').textContent =
-      s.configured ? `${s.chat_provider}/${s.chat_model}` : 'not configured';
+      s.configured ? `${s.chat_provider} · ${s.chat_model}` : 'Setup AI Model';
+    refreshHeaderCost();
 
+    if (privateMode) return;
+    document.querySelector('.composer').hidden = !s.configured;
     if (!s.configured) {
       renderOnboarding();
       return;
     }
 
+    if (initialPrivacy) {
+      initialPrivacy = false;
+      await togglePrivate();
+      return;
+    }
     const sess = await api('/session');
+    if (privateMode) return;
     const log = document.getElementById('chat-log');
     log.innerHTML = '';
     if (!sess.messages.length) {
@@ -510,6 +851,7 @@ async function initApp() {
     } else {
       for (const m of sess.messages) appendMsg(m.role, m.content);
     }
+    suggestWeeklyReview();
   } catch (e) {
     appendMsg('system-note', 'Error loading app: ' + e.message);
   }
@@ -551,6 +893,12 @@ async function consumeSSE(url, bodyObj) {
         fullText += data.text;
         bubble.innerHTML = renderMarkdown(fullText);
         document.getElementById('chat-log').scrollTop = document.getElementById('chat-log').scrollHeight;
+      } else if (ev === 'done') {
+        if (data.private && fullText) {
+          privateHistory.push({role:'user',content:bodyObj.message},{role:'assistant',content:fullText});
+          privateHistory = privateHistory.slice(-24);
+        }
+        if (data.message_id) watchMemory(data.message_id);
       } else if (ev === 'tool') {
         appendMsg('system-note', `Using tool: ${data.name}...`);
       } else if (ev === 'approval') {
@@ -588,6 +936,7 @@ function renderApprovalCard(info) {
 }
 
 async function sendMessage() {
+  if (byId('btn-send').disabled) return;
   const input = document.getElementById('msg-input');
   const text = input.value.trim();
   if (!text) return;
@@ -598,7 +947,9 @@ async function sendMessage() {
   renderDraftChips();
   document.getElementById('btn-send').disabled = true;
   try {
+    if (privateMode) return await consumeSSE('/chat/private', {message:text, history:privateHistory});
     await consumeSSE('/chat', { message: text, client: CLIENT_ID, attachments: attIds });
+    refreshHeaderCost();
   } finally {
     document.getElementById('btn-send').disabled = false;
     input.focus();
@@ -617,6 +968,8 @@ document.getElementById('msg-input').addEventListener('keydown', e => {
 
 document.getElementById('btn-attach').onclick = () => document.getElementById('file-input').click();
 document.getElementById('file-input').onchange = async e => {
+  if (privateMode) return;
+  uploads++;
   for (const file of e.target.files) {
     try {
       const headers = {};
@@ -633,6 +986,7 @@ document.getElementById('file-input').onchange = async e => {
       appendMsg('system-note', 'Attachment error: ' + err.message);
     }
   }
+  uploads--;
   e.target.value = '';
 };
 
@@ -644,7 +998,7 @@ document.getElementById('btn-end').onclick = async () => {
   } catch (e) { appendMsg('system-note', 'End session error: ' + e.message); }
 };
 
-// --- CiteMem Memory Inspector Drawer ----------------------------------------
+// --- Memory timeline Drawer ----------------------------------------
 async function loadMemoryDrawer() {
   const body = document.getElementById('memory-body');
   body.innerHTML = '<div class="muted">Loading CiteMem state...</div>';
@@ -662,14 +1016,20 @@ async function loadMemoryDrawer() {
         <div style="font-size:13px;line-height:1.5;white-space:pre-wrap">${esc(p.text)}</div>
         ${p.invalidated_reason ? `<div class="muted">Invalidated: ${esc(p.invalidated_reason)}</div>` : ''}
       </div>
-    `).join('') || '<div class="muted">No derived subject profiles generated yet.</div>';
+    `).join('') || '<div class="muted">Maya will summarize your memories here after processing them.</div>';
 
-    const recsHtml = (listData.records || []).map(r => {
+    const profile = (await api('/memory/history?subject=friend&key=personal_profile')).history.at(-1);
+    const ordered = listData.records.sort((a,b) => b.observed_at - a.observed_at);
+    let lastDay = '';
+    const recsHtml = ordered.map(r => {
+      const day = new Date(r.observed_at*1000).toLocaleDateString(undefined,{dateStyle:'long'});
+      const heading = lastDay === day ? '' : `<h3 class="timeline-day">${esc(day)}</h3>`;
+      lastDay = day;
       const ev = (r.evidence && r.evidence[0]) || {};
       const statusClass = r.status === 'verified' ? 'green' : r.status === 'refuted' ? 'red' : r.status === 'tentative' ? 'blue' : '';
       const obsDate = r.observed_at ? new Date(r.observed_at * 1000).toLocaleString() : '';
       return `
-        <div class="fact-card" data-subj="${esc(r.subject)}" data-key="${esc(r.key)}">
+        ${heading}<div class="fact-card" data-subj="${esc(r.subject)}" data-key="${esc(r.key)}">
           <div class="fact-head">
             <span class="fact-key">${esc(r.key)}</span>
             <div class="row">
@@ -692,21 +1052,45 @@ async function loadMemoryDrawer() {
           <div class="history-slot"></div>
         </div>
       `;
-    }).join('') || '<div class="muted">No memories in this scope yet. Chat and click "Process Pending Now".</div>';
+    }).join('') || '<div class="muted">No memories in this scope yet. Start chatting or write a personal profile.</div>';
 
     body.innerHTML = `
-      <div class="stat-grid">
+      <details class="setup-box" id="profile-editor">
+        <summary><strong>Your personal profile</strong> · Edit</summary>
+        <p class="muted">Write what you want Maya to remember about you. Each saved version becomes a cited memory. Previous versions remain in history.</p>
+        <textarea aria-label="Personal profile" maxlength="1000" rows="4" id="profile-text">${esc(profile && profile.status !== 'refuted' ? profile.text : '')}</textarea>
+        <button class="small primary" id="profile-save">Save profile</button>
+      </details>
+      <details class="setup-box">
+        <summary>Memory details and file import · ${st.pending_sources} pending</summary>
+        <div class="stat-grid" style="margin:12px 0">
         <div class="stat"><div class="k">Engine</div><div class="v">CiteMem v${st.schema_version}</div></div>
         <div class="stat"><div class="k">Retrieval</div><div class="v">${esc(st.retrieval_mode)}</div></div>
         <div class="stat"><div class="k">Friend Facts</div><div class="v">${st.friend_facts} (${st.verified_facts} ✓)</div></div>
         <div class="stat"><div class="k">Pending Src</div><div class="v">${st.pending_sources} / ${st.total_sources}</div></div>
       </div>
-      <div class="muted">Embedding mode: <strong>${esc(st.embedding.model)}</strong> · Namespace: <code>${esc(st.namespace)}</code></div>
-
-      <div>
-        <strong style="display:block;margin-bottom:8px">Derived Subject Profiles (auto-invalidated on revision)</strong>
-        <div style="display:flex;flex-direction:column;gap:8px">${profilesHtml}</div>
+      <div class="muted">
+        Embedding: <strong>${esc(st.embedding.model)}</strong> · Extraction: <code>${esc((modelState && modelState.settings && modelState.settings.extraction_provider) || 'auto')}/${esc((modelState && modelState.settings && modelState.settings.extraction_model) || '')}</code>
+        · <a href="#" id="mem-open-models" style="color:var(--accent)">Change model</a>
       </div>
+
+
+      <div class="setup-box" id="mem-dropzone" style="border-style:dashed;cursor:pointer">
+        <div class="row" style="justify-content:space-between">
+          <strong>Upload Files Directly to Memory</strong>
+          <button class="small primary" id="btn-mem-upload" type="button">Choose Files</button>
+        </div>
+        <div class="muted">Drop or choose PDF, DOCX, TXT, MD, CSV, or JSON files — MayaKeeps extracts text, ingests quote-backed chunks into CiteMem, and syncs automatically.</div>
+        <input type="file" id="mem-file-input" style="display:none" multiple accept=".pdf,.docx,.txt,.md,.csv,.json" />
+        <div id="mem-upload-msg" class="muted"></div>
+      </div>
+
+      </details>
+      <div id="mem-sync-msg" class="muted"></div>
+      <details class="setup-box">
+        <summary><strong>What Maya has learned</strong></summary>
+        <div style="display:flex;flex-direction:column;gap:8px">${profilesHtml}</div>
+      </details>
 
       <div class="tabs">
         <button class="small ${memorySubjectTab === 'friend' ? 'active' : ''}" id="tab-friend">About You (${st.friend_facts})</button>
@@ -718,9 +1102,73 @@ async function loadMemoryDrawer() {
       <div style="display:flex;flex-direction:column;gap:10px">${recsHtml}</div>
     `;
 
+    byId('profile-save').onclick = async () => {
+      try {
+        await api('/memory/profile',{method:'PUT',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({text:byId('profile-text').value,revision:profile?.revision || 0})});
+        memorySubjectTab = 'friend';
+        await loadMemoryDrawer();
+      } catch(e) { alert(e.message); }
+    };
     document.getElementById('tab-friend').onclick = () => { memorySubjectTab = 'friend'; loadMemoryDrawer(); };
     document.getElementById('tab-maya').onclick = () => { memorySubjectTab = 'maya'; loadMemoryDrawer(); };
     document.getElementById('chk-refuted').onchange = e => { showRefuted = e.target.checked; loadMemoryDrawer(); };
+
+    document.getElementById('mem-open-models').onclick = e => {
+      e.preventDefault();
+      closeDrawer('drawer-memory');
+      showSettings('models');
+    };
+
+    const uploadFilesToMemory = async fileList => {
+      const msg = document.getElementById('mem-upload-msg');
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const results = [];
+      for (const file of files) {
+        msg.style.color = 'var(--ink-dim)';
+        msg.textContent = `Uploading & extracting "${file.name}"...`;
+        try {
+          const headers = {};
+          const tok = localStorage.getItem('mayakeeps_token');
+          if (tok) headers['Authorization'] = 'Bearer ' + tok;
+          const resp = await fetch(`/memory/upload?name=${encodeURIComponent(file.name)}&subject=${encodeURIComponent(memorySubjectTab)}&sync=true`, {
+            method: 'POST',
+            headers,
+            body: file,
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) throw new Error(data.error || ('HTTP ' + resp.status));
+          const up = data.upload || {};
+          if (data.sync_error) {
+            results.push(`${up.filename}: ingested ${up.chunks_ingested} chunk(s), sync deferred (${data.sync_error})`);
+          } else {
+            results.push(`${up.filename}: ingested ${up.chunks_ingested} chunk(s) & synced`);
+          }
+        } catch (err) {
+          results.push(`${file.name}: ${err.message}`);
+        }
+      }
+      await loadMemoryDrawer();
+      const refreshedMsg = document.getElementById('mem-upload-msg');
+      if (refreshedMsg) {
+        refreshedMsg.style.color = 'var(--green)';
+        refreshedMsg.textContent = results.join(' · ');
+      }
+    };
+
+    const memInput = document.getElementById('mem-file-input');
+    const memDrop = document.getElementById('mem-dropzone');
+    document.getElementById('btn-mem-upload').onclick = e => { e.stopPropagation(); memInput.click(); };
+    memDrop.onclick = e => { if (e.target.closest('button')) return; memInput.click(); };
+    memInput.onchange = e => { uploadFilesToMemory(e.target.files); e.target.value = ''; };
+    memDrop.addEventListener('dragover', e => { e.preventDefault(); memDrop.style.borderColor = 'var(--accent)'; });
+    memDrop.addEventListener('dragleave', () => { memDrop.style.borderColor = ''; });
+    memDrop.addEventListener('drop', e => {
+      e.preventDefault();
+      memDrop.style.borderColor = '';
+      if (e.dataTransfer && e.dataTransfer.files) uploadFilesToMemory(e.dataTransfer.files);
+    });
 
     body.querySelectorAll('[data-hist]').forEach(btn => {
       btn.onclick = async () => {
@@ -763,13 +1211,48 @@ async function loadMemoryDrawer() {
 document.getElementById('btn-memory').onclick = () => { loadMemoryDrawer(); openDrawer('drawer-memory'); };
 document.getElementById('btn-mem-sync').onclick = async () => {
   const btn = document.getElementById('btn-mem-sync');
+  const msg = document.getElementById('mem-sync-msg');
   btn.disabled = true; btn.textContent = 'Processing...';
-  try { await api('/memory/sync', { method: 'POST' }); await loadMemoryDrawer(); }
-  catch (e) { alert(e.message); }
-  finally { btn.disabled = false; btn.textContent = 'Process Pending Now'; }
+  if (msg) { msg.style.color = 'var(--ink-dim)'; msg.textContent = 'Syncing pending memories...'; }
+  try {
+    const res = await api('/memory/sync', { method: 'POST' });
+    await loadMemoryDrawer();
+    const afterMsg = document.getElementById('mem-sync-msg');
+    if (afterMsg && res.result) {
+      afterMsg.style.color = 'var(--green)';
+      afterMsg.textContent = `Processed ${res.result.processed_sources} source(s), refreshed ${res.result.profiles_refreshed} profile(s).`;
+    }
+  } catch (e) {
+    const errMsg = document.getElementById('mem-sync-msg');
+    if (errMsg) {
+      errMsg.style.color = 'var(--red)';
+      errMsg.textContent = `Sync failed: ${e.message}`;
+    } else {
+      alert(e.message);
+    }
+  } finally { btn.disabled = false; btn.textContent = 'Sync now'; }
 };
 
 // --- Models Drawer ----------------------------------------------------------
+const modelCatalogCache = {};
+
+async function verifyProviderLive(provider, { force = false } = {}) {
+  if (!force && modelCatalogCache[provider]) return modelCatalogCache[provider];
+  const res = await api('/models/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider }),
+  });
+  modelCatalogCache[provider] = res;
+  return res;
+}
+
+let settingsPage = 'providers';
+function showSettings(page) {
+  settingsPage = page;
+  loadModelsDrawer();
+  openDrawer('drawer-models');
+}
 async function loadModelsDrawer() {
   const body = document.getElementById('models-body');
   try {
@@ -779,24 +1262,15 @@ async function loadModelsDrawer() {
     const oai = st.openai;
     const rt = oai.settings;
     body.innerHTML = `
-      <div class="setup-box">
-        <strong>ChatGPT Subscription (Default, $0 API cost)</strong>
-        <div class="muted">${st.connected ? 'Connected as ' + esc(st.email || 'ChatGPT user') : 'Not connected'}</div>
-        <div class="row">
-          <button class="small primary" id="m-cg-login">${st.connected ? 'Reconnect ChatGPT' : 'Continue with ChatGPT'}</button>
-          ${st.connected ? '<button class="small danger" id="m-cg-disc">Disconnect</button>' : ''}
-          <span class="muted" id="m-cg-msg"></span>
-        </div>
-      </div>
-
-      <div class="setup-box">
-        <strong>OpenAI API Key (Voice "Dots" + Hybrid Embeddings + Stickers)</strong>
-        <div class="muted">${oai.connected ? 'Connected (' + esc(oai.source) + ')' : 'Not configured — add a key to unlock Realtime Voice & semantic embeddings.'}</div>
-        <div class="row">
-          <input type="password" id="m-oai-key" placeholder="sk-..." style="flex:1" />
-          <button class="small primary" id="m-oai-save">Save Key</button>
-          ${oai.connected && oai.source === 'saved' ? '<button class="small danger" id="m-oai-disc">Clear</button>' : ''}
-        </div>
+      <section data-page="providers">
+        <h3>AI providers</h3>
+        <p class="muted">Choose a connection for chat and memory. Select models under Models.</p>
+        <div id="connections"></div>
+        <p class="muted" style="margin-top:16px">Saved credentials use Windows DPAPI on Windows and private file permissions on macOS and Linux.</p>
+      </section>
+      <div class="setup-box" data-page="voice">
+        <strong>Realtime voice</strong>
+        <p class="muted">Live voice requires an OpenAI API key. Your browser will ask for microphone access when you start a call.</p>
         <div class="row" style="margin-top:6px">
           <label class="muted">Voice:</label>
           <select id="m-rt-voice">${oai.voices.map(v => `<option value="${esc(v.id)}" ${v.id===rt.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select>
@@ -805,102 +1279,395 @@ async function loadModelsDrawer() {
         </div>
       </div>
 
-      <div class="setup-box">
-        <strong>Active Providers &amp; Models</strong>
+      <div class="setup-box" data-page="models">
+        <div class="row" style="justify-content:space-between">
+          <strong>Chat and memory</strong>
+          <button class="small" id="m-refresh-active">Verify &amp; Refresh Lists</button>
+        </div>
         <div class="row">
-          <label class="muted" style="width:90px">Chat:</label>
+          <label class="muted" style="width:82px">Chat</label>
           <select id="m-chat-prov">
             <option value="chatgpt" ${s.chat_provider==='chatgpt'?'selected':''}>ChatGPT Plan</option>
             <option value="openai" ${s.chat_provider==='openai'?'selected':''}>OpenAI API</option>
             <option value="gemini" ${s.chat_provider==='gemini'?'selected':''}>Gemini API</option>
             <option value="local" ${s.chat_provider==='local'?'selected':''}>Local (Ollama/OpenAI-compat)</option>
           </select>
-          <input id="m-chat-model" value="${esc(s.chat_model)}" style="flex:1" />
+          <select id="m-chat-select" style="flex:1"></select>
         </div>
         <div class="row">
-          <label class="muted" style="width:90px">Extraction:</label>
+          <label class="muted" style="width:82px"></label>
+          <input id="m-chat-model" value="${esc(s.chat_model)}" placeholder="Custom or selected chat model ID" style="flex:1" />
+        </div>
+        <div class="row">
+          <label class="muted" style="width:82px">Memory</label>
           <select id="m-ext-prov">
             <option value="chatgpt" ${s.extraction_provider==='chatgpt'?'selected':''}>ChatGPT Plan</option>
             <option value="openai" ${s.extraction_provider==='openai'?'selected':''}>OpenAI API</option>
             <option value="gemini" ${s.extraction_provider==='gemini'?'selected':''}>Gemini API</option>
-            <option value="local" ${s.extraction_provider==='local'?'selected':''}>Local (Ollama)</option>
+            <option value="local" ${s.extraction_provider==='local'?'selected':''}>Local (Ollama/OpenAI-compat)</option>
           </select>
-          <input id="m-ext-model" value="${esc(s.extraction_model)}" style="flex:1" />
+          <select id="m-ext-select" style="flex:1"></select>
+        </div>
+        <div class="row">
+          <label class="muted" style="width:82px"></label>
+          <input id="m-ext-model" value="${esc(s.extraction_model)}" placeholder="Custom or selected extraction model ID" style="flex:1" />
         </div>
         <div class="row">
           <button class="small primary" id="m-apply">Apply Selection</button>
           <span class="muted" id="m-apply-msg"></span>
         </div>
+        <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid var(--rule)">
+          <span class="muted" style="font-size:12px">Best Value presets:</span>
+          <button class="small" data-preset="openai" ${oai.connected ? '' : 'disabled'}>OpenAI</button>
+          <button class="small" data-preset="gemini" ${st.gemini.connected ? '' : 'disabled'}>Gemini</button>
+          <button class="small" data-preset="chatgpt" ${st.connected ? '' : 'disabled'}>ChatGPT ($0)</button>
+        </div>
       </div>
 
-      <div class="setup-box">
-        <strong>Optional: Gemini API Key</strong>
-        <div class="muted">${st.gemini.connected ? 'Connected (' + esc(st.gemini.source) + ')' : 'Not configured'}</div>
-        <div class="row">
-          <input type="password" id="m-gem-key" placeholder="AIza..." style="flex:1" />
-          <button class="small" id="m-gem-save">Save Key</button>
-          ${st.gemini.connected && st.gemini.source === 'saved' ? '<button class="small danger" id="m-gem-disc">Clear</button>' : ''}
+      <a data-page="models" href="/scrapbook/#models" class="nav-link">Choose journal and illustration models ↗</a>
+      <section data-page="privacy" class="setup-box">
+        <strong>Memory &amp; privacy</strong>
+        <p>Messages and memory revisions are stored in your local journal. Refuting a memory preserves its history.</p>
+        <p id="privacy-providers"></p>
+        <label><input type="checkbox" id="lexical_only"> Use local keyword search for memory without embeddings</label>
+        <label><input type="checkbox" id="allow_extraction_fallback"> Allow other connected providers to process journal text when the memory model hits its limit</label>
+        <div id="privacy-result" class="muted" role="status"></div>
+        <label><input type="checkbox" id="private-default"> Start in private chat on this browser</label>
+        <p>Private chat skips the journal, CiteMem and tools. Your provider still receives the conversation and may retain it.</p>
+        <div class="row"><button id="settings-private"></button><button id="settings-memory">Review memories</button></div>
+        <p class="muted" id="sharing-summary"></p>
+      </section>
+      <div class="setup-box" data-page="integrations" id="mcp-bridge-box">
+        <div class="row" style="justify-content:space-between">
+          <strong>App integrations</strong>
+          <span class="pill" id="mcp-server-pill">Loading...</span>
+        </div>
+        <div class="muted">Enable MCP to let selected apps access this journal. Turning it off pauses all grants. Revoke an app to remove its access.</div>
+        <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px">
+          <label class="muted" style="display:flex;align-items:center;gap:5px;cursor:pointer">
+            <input type="checkbox" id="mcp-srv-enabled" /> Server Enabled
+          </label>
+          <label class="muted" style="display:flex;align-items:center;gap:5px;cursor:pointer">
+            <input type="checkbox" id="mcp-srv-writes" /> Allow Write Tools (todos/habits/notes)
+          </label>
+        </div>
+        <div id="integrations"></div>
+        <details>
+          <summary>Manual setup</summary>
+          <p class="muted">The manual token allows tasks and memories, plus writes when enabled. Set MAYAKEEPS_CLIENT_TOKEN for stdio or use a bearer token for HTTP. Keep it private.</p>
+          <div class="row">
+            <button class="small" id="mcp-copy-token">Copy token</button>
+            <button class="small" id="mcp-rotate-token">Rotate token</button>
+          </div>
+        </details>
+        <div class="muted" id="mcp-copy-msg"></div>
+        <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--rule)">
+          <div class="muted" style="margin-bottom:4px"><strong>External MCP Servers Maya Can Control</strong> (every call requires your approval):</div>
+          <div id="mcp-presets-row" class="row" style="flex-wrap:wrap;gap:5px;margin-bottom:6px"></div>
+          <div id="mcp-clients-list" class="muted">None configured yet.</div>
+          <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">
+            <input id="mcp-c-name" placeholder="Name (e.g. GitHub, Notion)" style="width:140px" />
+            <select id="mcp-c-transport" style="width:82px">
+              <option value="stdio">stdio</option>
+              <option value="http">http</option>
+            </select>
+            <input id="mcp-c-target" placeholder="Command + args (stdio) or http://... URL" style="flex:1;min-width:160px" />
+            <button class="small primary" id="mcp-c-add">Add &amp; Discover</button>
+          </div>
+          <div class="muted" id="mcp-c-msg"></div>
+        </div>
+        <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--rule)">
+          <div class="muted" style="margin-bottom:4px"><strong>Recent MCP Audit Log</strong></div>
+          <div id="mcp-audit-log" class="muted" style="font-size:12px">No MCP tool calls logged yet.</div>
         </div>
       </div>
     `;
 
-    document.getElementById('m-cg-login').onclick = async () => {
-      const msg = document.getElementById('m-cg-msg');
-      try {
-        const r = await api('/models/chatgpt/login', { method: 'POST' });
-        window.open(r.url, '_blank');
-        msg.textContent = 'Complete sign-in in browser...';
-        pollChatGPTLogin(msg);
-      } catch (e) { msg.textContent = e.message; }
-    };
-    const cgDisc = document.getElementById('m-cg-disc');
-    if (cgDisc) cgDisc.onclick = async () => { await api('/models/chatgpt/disconnect', { method: 'POST' }); await initApp(); loadModelsDrawer(); };
+    const [{mountSettings}, prefs] = await Promise.all([import('/scrapbook/assets/settings.js'), api('/preferences')]);
+    byId('private-default').checked = localStorage.getItem('mayakeeps_private_default') === 'true';
+    byId('private-default').onchange = e => localStorage.setItem('mayakeeps_private_default', String(e.target.checked));
+    for (const key of ['lexical_only', 'allow_extraction_fallback']) {
+      const box = byId(key);
+      box.checked = prefs[key];
+      box.onchange = async () => {
+        box.disabled = true;
+        try {
+          await api('/preferences', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({[key]:box.checked})});
+          byId('privacy-result').textContent = 'Saved';
+          await initApp();
+          if (settingsPage === 'privacy') choose('privacy');
+        } catch (e) {
+          box.checked = !box.checked;
+          byId('privacy-result').textContent = e.message;
+        } finally {box.disabled = false;}
+      };
+    }
+    let dirty = true;
+    function choose(page) {
+      if (page === 'usage') {
+        closeDrawer('drawer-models');
+        document.getElementById('btn-usage').click();
+        return;
+      }
+      settingsPage = page;
+      body.querySelectorAll('[data-page]').forEach(el => el.hidden = el.dataset.page !== page);
+      document.getElementById('settings-appearance').hidden = page !== 'appearance';
+      document.getElementById('settings-scroll').scrollTop = 0;
+      const current = modelState.settings;
+      document.getElementById('settings-private').textContent = privateMode ? 'Leave private chat' : 'Start private chat';
+      document.getElementById('privacy-providers').textContent = !current.configured ? 'Choose a provider to enable chat and memory extraction.' : `Chat uses ${current.chat_provider}. Memory extraction uses ${current.extraction_provider}. Memory search uses ${modelState.embedding.provider}.`;
+      if (page === 'models' && dirty) {
+        dirty = false;
+        for (const [role, field] of [['chat','chat'],['ext','extraction']]) {
+          const prov = current[field + '_provider'];
+          if (!current.configured) continue;
+          document.getElementById('m-' + role + '-prov').value = prov;
+          document.getElementById('m-' + role + '-model').value = current[field + '_model'];
+          populateRoleSelect(role, prov, current[field + '_model']);
+        }
+      }
+    }
+    const renderApps = mountSettings(settingsPage, choose, async () => {
+      dirty = true;
+      Object.keys(modelCatalogCache).forEach(k => delete modelCatalogCache[k]);
+      await initApp();
+      body.querySelectorAll('[data-preset]').forEach(btn => {
+        btn.disabled = !(btn.dataset.preset === 'chatgpt' ? modelState : modelState[btn.dataset.preset]).connected;
+      });
+    });
+    choose(settingsPage);
+    document.getElementById('settings-private').onclick = () => {closeDrawer('drawer-models'); togglePrivate();};
+    document.getElementById('settings-memory').onclick = () => {closeDrawer('drawer-models'); document.getElementById('btn-memory').click();};
 
-    document.getElementById('m-oai-save').onclick = async () => {
+    async function populateRoleSelect(role, prov, currentVal, { force = false } = {}) {
+      const sel = document.getElementById('m-' + role + '-select');
+      const inp = document.getElementById('m-' + role + '-model');
+      if (!sel || !inp) return;
+      sel.innerHTML = '<option value="">Loading available models...</option>';
       try {
-        await api('/models/openai/key', {
-          method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ api_key: document.getElementById('m-oai-key').value }),
-        });
-        await initApp(); loadModelsDrawer();
-      } catch (e) { alert(e.message); }
-    };
-    const oaiDisc = document.getElementById('m-oai-disc');
-    if (oaiDisc) oaiDisc.onclick = async () => { await api('/models/openai/disconnect', { method: 'POST' }); await initApp(); loadModelsDrawer(); };
+        const res = await verifyProviderLive(prov, { force });
+        if (prov !== document.getElementById('m-' + role + '-prov').value) return;
+        const models = (res.ok && Array.isArray(res.models)) ? res.models : [];
+        if (!models.length) {
+          sel.innerHTML = `<option value="${esc(currentVal)}">${res.ok ? 'No models found (enter custom below)' : 'Unavailable — ' + esc(res.error || 'check connection')}</option>`;
+          return;
+        }
+        const ids = new Set(models.map(m => m.id));
+        let opts = models.map(m => `<option value="${esc(m.id)}" ${m.id === currentVal ? 'selected' : ''}>${esc(m.name || m.id)}</option>`).join('');
+        if (currentVal && !ids.has(currentVal)) {
+          opts = `<option value="${esc(currentVal)}" selected>${esc(currentVal)} (custom)</option>` + opts;
+        }
+        sel.innerHTML = opts;
+        if (!currentVal || (force && !ids.has(currentVal))) {
+          inp.value = sel.value;
+        }
+      } catch (e) {
+        sel.innerHTML = `<option value="${esc(currentVal)}">Error loading models</option>`;
+      }
+    }
 
     document.getElementById('m-rt-save').onclick = async () => {
-      await api('/models/openai/realtime', {
+      try { await api('/models/openai/realtime', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
           voice: document.getElementById('m-rt-voice').value,
           model: document.getElementById('m-rt-model').value,
         }),
       });
-      loadModelsDrawer();
+      byId('m-rt-save').textContent = 'Saved';
+      } catch(e) {alert(e.message);}
     };
 
-    document.getElementById('m-gem-save').onclick = async () => {
+    async function loadMcpPanel() {
+      const pill = document.getElementById('mcp-server-pill');
+      const enEl = document.getElementById('mcp-srv-enabled');
+      const wrEl = document.getElementById('mcp-srv-writes');
+      const copyTokBtn = document.getElementById('mcp-copy-token');
+      const rotTokBtn = document.getElementById('mcp-rotate-token');
+      const presetsRow = document.getElementById('mcp-presets-row');
+      const auditEl = document.getElementById('mcp-audit-log');
+      const listEl = document.getElementById('mcp-clients-list');
+      const copyMsg = document.getElementById('mcp-copy-msg');
+      const cMsg = document.getElementById('mcp-c-msg');
+      if (!pill || !enEl || !wrEl || !listEl) return;
       try {
-        await api('/models/gemini/key', {
-          method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ api_key: document.getElementById('m-gem-key').value }),
-        });
-        await initApp(); loadModelsDrawer();
-      } catch (e) { alert(e.message); }
-    };
-    const gemDisc = document.getElementById('m-gem-disc');
-    if (gemDisc) gemDisc.onclick = async () => { await api('/models/gemini/disconnect', { method: 'POST' }); await initApp(); loadModelsDrawer(); };
+        const ms = await api('/api/mcp/status');
+        const srv = ms.server || {};
+        enEl.checked = !!srv.enabled;
+        wrEl.checked = !!srv.allow_writes;
+        renderApps(ms, loadMcpPanel);
+        document.getElementById('sharing-summary').textContent = srv.enabled
+          ? 'MCP enabled · ' + Object.keys(ms.grants).length + ' named grants. Review access under Integrations.'
+          : 'External access through MCP is off.';
+        if (copyTokBtn) copyTokBtn.style.display = srv.require_token && srv.has_token ? '' : 'none';
+        if (rotTokBtn) rotTokBtn.style.display = srv.require_token && !srv.token_from_env ? '' : 'none';
+        pill.className = 'pill ' + (srv.enabled ? 'green' : '');
+        pill.textContent = srv.enabled
+          ? (srv.allow_writes ? 'On · Read/Write' : 'On · Read-Only') + (srv.require_token ? ' · Token' : '')
+          : 'Disabled';
+
+        const copySnippet = async (txt, label) => {
+          try { await navigator.clipboard.writeText(txt); copyMsg.textContent = `Copied ${label} config to clipboard!`; }
+          catch { copyMsg.textContent = txt; }
+        };
+        if (copyTokBtn) copyTokBtn.onclick = async () => {
+          try {
+            const res = await api('/api/mcp/server/token', { method: 'POST' });
+            await copySnippet(res.auth_token, 'MCP Bearer Token');
+          } catch (e) { copyMsg.textContent = e.message; }
+        };
+        if (rotTokBtn) rotTokBtn.onclick = async () => {
+          await api('/api/mcp/server', {
+            method: 'PATCH', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ rotate_token: true }),
+          });
+          copyMsg.textContent = 'Rotated MCP Bearer token.';
+          loadMcpPanel();
+        };
+
+        const updateSrv = async () => {
+          try { await api('/api/mcp/server', {
+            method: 'PATCH', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+              enabled: enEl.checked,
+              allow_writes: wrEl.checked,
+            }),
+          }); } catch (e) { copyMsg.textContent = e.message; }
+          loadMcpPanel();
+        };
+        enEl.onchange = updateSrv;
+        wrEl.onchange = updateSrv;
+
+        if (presetsRow) {
+          const presets = ms.presets || [];
+          presetsRow.innerHTML = '<span class="muted" style="font-size:12px">Presets:</span>' + presets.map(p =>
+            `<button class="small" data-mcp-preset="${esc(p.id)}" title="${esc(p.desc)}">+ ${esc(p.name)}</button>`
+          ).join('');
+          presetsRow.querySelectorAll('[data-mcp-preset]').forEach(btn => {
+            btn.onclick = () => {
+              const p = presets.find(x => x.id === btn.dataset.mcpPreset);
+              if (!p) return;
+              document.getElementById('mcp-c-name').value = p.name;
+              document.getElementById('mcp-c-transport').value = p.transport;
+              document.getElementById('mcp-c-target').value = p.transport === 'stdio'
+                ? [p.command, ...(p.args || [])].join(' ')
+                : (p.url || '');
+              cMsg.textContent = `Loaded ${p.name} preset (${p.desc}). Click Add & Discover to connect.`;
+            };
+          });
+        }
+
+        if (auditEl) {
+          const logs = (ms.audit_log || []).slice(0, 8);
+          if (!logs.length) {
+            auditEl.textContent = 'No MCP tool calls logged yet.';
+          } else {
+            auditEl.innerHTML = logs.map(a =>
+              `<div style="padding:2px 0">${esc(a.ts)} · <strong>${a.direction === 'inbound' ? '← In' : '→ Out'}</strong> · ${esc(a.server)} / <code>${esc(a.tool)}</code> · <span style="color:${a.ok ? 'var(--sage, #4fd6be)' : '#c75a5a'}">${a.ok ? 'ok' : esc(a.summary || 'error')}</span></div>`
+            ).join('');
+          }
+        }
+
+        const clients = ms.clients || [];
+        if (!clients.length) {
+          listEl.innerHTML = '<span class="muted">No external MCP servers added yet.</span>';
+        } else {
+          listEl.innerHTML = clients.map(c => `
+            <div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--rule)">
+              <span><strong>${esc(c.name)}</strong> <span class="muted">(${esc(c.transport)} · ${(c.tools||[]).length} tool${(c.tools||[]).length===1?'':'s'})</span></span>
+              <span class="row" style="gap:4px">
+                <button class="small" data-mcp-disc="${esc(c.id)}">Discover</button>
+                <button class="small danger" data-mcp-del="${esc(c.id)}">Remove</button>
+              </span>
+            </div>
+          `).join('');
+          listEl.querySelectorAll('[data-mcp-disc]').forEach(btn => {
+            btn.onclick = async () => {
+              cMsg.textContent = 'Discovering tools...';
+              try {
+                const r = await api('/api/mcp/clients/' + encodeURIComponent(btn.dataset.mcpDisc) + '/discover', { method: 'POST' });
+                cMsg.textContent = `Discovered ${(r.client.tools||[]).length} tool(s) from ${r.client.name}.`;
+                loadMcpPanel();
+              } catch (e) { cMsg.textContent = e.message; }
+            };
+          });
+          listEl.querySelectorAll('[data-mcp-del]').forEach(btn => {
+            btn.onclick = async () => {
+              await api('/api/mcp/clients/' + encodeURIComponent(btn.dataset.mcpDel), { method: 'DELETE' });
+              loadMcpPanel();
+            };
+          });
+        }
+
+        document.getElementById('mcp-c-add').onclick = async () => {
+          const name = document.getElementById('mcp-c-name').value.trim();
+          const transport = document.getElementById('mcp-c-transport').value;
+          const target = document.getElementById('mcp-c-target').value.trim();
+          if (!name || !target) { cMsg.textContent = 'Enter a server name and command or URL.'; return; }
+          cMsg.textContent = 'Saving & discovering tools...';
+          try {
+            const parts = transport === 'stdio' ? target.split(/\s+/) : [];
+            const saved = await api('/api/mcp/clients', {
+              method: 'POST', headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({
+                name, transport,
+                command: transport === 'stdio' ? (parts[0] || '') : '',
+                args: transport === 'stdio' ? parts.slice(1) : [],
+                url: transport === 'http' ? target : '',
+                enabled: true,
+              }),
+            });
+            document.getElementById('mcp-c-name').value = '';
+            document.getElementById('mcp-c-target').value = '';
+            try {
+              const disc = await api('/api/mcp/clients/' + encodeURIComponent(saved.client.id) + '/discover', { method: 'POST' });
+              cMsg.textContent = `Connected ${saved.client.name} (${(disc.client.tools||[]).length} tools ready for Maya).`;
+            } catch (de) {
+              cMsg.textContent = `Saved ${saved.client.name}, discovery failed: ${de.message}`;
+            }
+            loadMcpPanel();
+          } catch (e) { cMsg.textContent = e.message; }
+        };
+      } catch (e) {
+        pill.textContent = 'Error';
+      }
+    }
+    loadMcpPanel();
 
     for (const [role, localModel] of [['chat', st.local_chat_model], ['ext', st.local_extraction_model]]) {
       const provider = document.getElementById('m-' + role + '-prov');
+      const selectEl = document.getElementById('m-' + role + '-select');
       const model = document.getElementById('m-' + role + '-model');
       const originalProvider = provider.value;
       const originalModel = model.value;
-      provider.onchange = () => {
+
+      selectEl.onchange = () => {
+        if (selectEl.value) model.value = selectEl.value;
+      };
+      provider.onchange = async () => {
         if (provider.value === originalProvider) model.value = originalModel;
         else if (provider.value === 'local') model.value = localModel;
+        else model.value = '';
+        await populateRoleSelect(role, provider.value, model.value);
+        if (!model.value && selectEl.value) model.value = selectEl.value;
       };
     }
+
+    document.getElementById('m-refresh-active').onclick = async () => {
+      const btn = document.getElementById('m-refresh-active');
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
+      try {
+        await Promise.all([
+          populateRoleSelect('chat', document.getElementById('m-chat-prov').value, document.getElementById('m-chat-model').value, { force: true }),
+          populateRoleSelect('ext', document.getElementById('m-ext-prov').value, document.getElementById('m-ext-model').value, { force: true }),
+        ]);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Verify & Refresh Lists';
+      }
+    };
+
     document.getElementById('m-apply').onclick = async () => {
       const msg = document.getElementById('m-apply-msg');
       try {
@@ -917,9 +1684,38 @@ async function loadModelsDrawer() {
         await initApp();
       } catch (e) { msg.textContent = e.message; }
     };
+
+    body.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.onclick = async () => {
+        const msg = document.getElementById('m-apply-msg');
+        btn.disabled = true;
+        msg.textContent = `Applying ${btn.dataset.preset} preset...`;
+        try {
+          const res = await api('/models/preset', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ provider: btn.dataset.preset }),
+          });
+          msg.textContent = `Applied ${res.label}: Chat ${res.chat_model}, Extraction ${res.extraction_model}`;
+          await initApp();
+          loadModelsDrawer();
+        } catch (e) {
+          msg.textContent = e.message;
+        } finally {
+          btn.disabled = false;
+        }
+      };
+    });
+
   } catch (e) { body.innerHTML = `<div class="muted">Error: ${esc(e.message)}</div>`; }
 }
-document.getElementById('btn-models').onclick = () => { loadModelsDrawer(); openDrawer('drawer-models'); };
+document.getElementById('btn-models').onclick = () => showSettings('providers');
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && byId('drawer-models').classList.contains('open')) {
+    closeDrawer('drawer-models');
+    byId('btn-models').focus();
+  }
+});
 
 // --- Tasks Drawer (Todos / Habits / Reminders) ------------------------------
 async function loadTasksDrawer() {
@@ -949,7 +1745,7 @@ async function loadTasksDrawer() {
         </div>
         ${habits.habits.map(h => `
           <div class="row" style="justify-content:space-between">
-            <span>${esc(h.name)} <span class="muted">(${esc(h.schedule_kind)})</span></span>
+            <span>${esc(h.name)} <span class="muted">(${esc(h.schedule_kind)})</span>${h.streak ? ` <span class="pill green">🔥 ${h.streak}d</span>` : ''}</span>
             <button class="small" data-checkin="${h.id}">Check in</button>
           </div>
         `).join('') || '<div class="muted">No active habits.</div>'}
@@ -1011,41 +1807,354 @@ async function loadTasksDrawer() {
 document.getElementById('btn-tasks').onclick = () => { loadTasksDrawer(); openDrawer('drawer-tasks'); };
 
 // --- Usage Drawer -----------------------------------------------------------
+function fmtUsd(val, billingMode) {
+  if (billingMode === 'subscription') return '$0.00 (Plan)';
+  if (billingMode === 'local') return '$0.00 (Local)';
+  if (val == null) return '—';
+  if (val === 0) return '$0.00';
+  if (val < 0.01) return '$' + val.toFixed(4);
+  return '$' + val.toFixed(3);
+}
+
 async function loadUsageDrawer() {
   const body = document.getElementById('usage-body');
   try {
     const u = await api('/usage');
     const st = u.session.totals;
     const wk = u.week.totals;
+    const b = u.budget || {};
+    const prefs = u.preferences || {};
+    const budgetBanner = b.over_budget
+      ? `<div class="setup-box" style="border-color:var(--red)"><strong style="color:var(--red)">Weekly Budget Reached:</strong> $${(b.week_cost_usd || 0).toFixed(3)} / $${b.weekly_budget_usd.toFixed(2)}</div>`
+      : b.near_budget
+      ? `<div class="setup-box" style="border-color:var(--accent)"><strong>Approaching Weekly Budget:</strong> $${(b.week_cost_usd || 0).toFixed(3)} / $${b.weekly_budget_usd.toFixed(2)} (${Math.round((b.ratio || 0) * 100)}%)</div>`
+      : '';
     body.innerHTML = `
+      ${budgetBanner}
       <div class="stat-grid">
         <div class="stat"><div class="k">Session Calls</div><div class="v">${st.requests}</div></div>
-        <div class="stat"><div class="k">Session Tokens</div><div class="v">${st.total_tokens ?? '—'}</div></div>
-        <div class="stat"><div class="k">Week Calls</div><div class="v">${wk.requests}</div></div>
-        <div class="stat"><div class="k">Week Tokens</div><div class="v">${wk.total_tokens ?? '—'}</div></div>
+        <div class="stat"><div class="k">Session Est. Cost</div><div class="v">${esc(fmtUsd(st.estimated_cost_usd, st.billing_mode))}</div></div>
+        <div class="stat"><div class="k">Week Tokens</div><div class="v">${(wk.total_tokens ?? 0).toLocaleString()}</div></div>
+        <div class="stat"><div class="k">Week Est. Cost</div><div class="v">${esc(fmtUsd(wk.estimated_cost_usd, wk.billing_mode))}</div></div>
       </div>
-      <div class="muted">Timezone: ${esc(u.timezone)}</div>
+      <div class="muted">
+        Session tokens: ${(st.total_tokens ?? 0).toLocaleString()} (in: ${(st.input_tokens ?? 0).toLocaleString()} · out: ${(st.output_tokens ?? 0).toLocaleString()}) · Timezone: ${esc(u.timezone)}
+      </div>
+      <div class="setup-box">
+        <strong>Weekly Budget Guardrail &amp; Check-Ins</strong>
+        <div class="row">
+          <label class="muted">Weekly budget ($):</label>
+          <input id="pref-budget" type="number" step="0.5" min="0" placeholder="e.g. 5.00" value="${prefs.weekly_budget_usd != null ? esc(prefs.weekly_budget_usd) : ''}" style="width:110px" />
+          <label class="muted" style="display:flex;align-items:center;gap:5px;cursor:pointer">
+            <input type="checkbox" id="pref-checkin" ${prefs.checkin_enabled !== false ? 'checked' : ''} /> Morning / Evening check-ins
+          </label>
+          <button class="small primary" id="pref-save">Save</button>
+        </div>
+        <div class="muted" id="pref-msg"></div>
+      </div>
+      <div class="setup-box">
+        <strong>Local Backup &amp; Export</strong>
+        <div class="muted">Download a portable ZIP containing Markdown journal days, CiteMem memories JSON, tasks, and Keepsake Scrapbook metadata.</div>
+        <div class="row">
+          <button class="small primary" id="btn-export-backup">Download Full Backup (.zip)</button>
+        </div>
+      </div>
       <div class="setup-box">
         <strong>By Model (This Week)</strong>
         ${(u.week.by_model || []).map(m => `
           <div class="row" style="justify-content:space-between;font-size:13px">
-            <span>${esc(m.provider)} / ${esc(m.model)}</span>
-            <span class="muted">${m.requests} calls · ${m.total_tokens ?? '—'} tok</span>
+            <span>${esc(m.provider)} / <code>${esc(m.model)}</code></span>
+            <span class="muted">${m.requests} calls · ${(m.total_tokens ?? 0).toLocaleString()} tok · <strong style="color:var(--ink)">${esc(fmtUsd(m.estimated_cost_usd, m.billing_mode))}</strong></span>
           </div>
         `).join('') || '<div class="muted">No provider usage recorded yet.</div>'}
       </div>
+      <div class="setup-box">
+        <strong>Daily Breakdown (This Week)</strong>
+        ${(u.week.daily || []).filter(d => d.requests > 0).map(d => `
+          <div class="row" style="justify-content:space-between;font-size:13px">
+            <span>${esc(d.date)}</span>
+            <span class="muted">${d.requests} calls · ${(d.total_tokens ?? 0).toLocaleString()} tok · <strong style="color:var(--ink)">${esc(fmtUsd(d.estimated_cost_usd, d.billing_mode))}</strong></span>
+          </div>
+        `).join('') || '<div class="muted">No daily activity yet this week.</div>'}
+      </div>
+      <div class="muted" style="font-size:11.5px">Estimates use published per-token API rates; subscription plans (ChatGPT) and local models show $0.00 API cost.</div>
     `;
+    document.getElementById('pref-save').onclick = async () => {
+      const msg = document.getElementById('pref-msg');
+      const rawBudget = document.getElementById('pref-budget').value.trim();
+      try {
+        await api('/preferences', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            weekly_budget_usd: rawBudget === '' ? null : Number(rawBudget),
+            checkin_enabled: document.getElementById('pref-checkin').checked,
+          }),
+        });
+        msg.textContent = 'Preferences saved!';
+        loadUsageDrawer();
+      } catch (e) { msg.textContent = e.message; }
+    };
+    document.getElementById('btn-export-backup').onclick = async () => {
+      const headers = {};
+      const tok = localStorage.getItem('mayakeeps_token');
+      if (tok) headers['Authorization'] = 'Bearer ' + tok;
+      const resp = await fetch('/export/backup', { headers });
+      if (!resp.ok) { alert('Backup export failed.'); return; }
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mayakeeps-backup-${new Date().toISOString().slice(0, 10)}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
   } catch (e) { body.innerHTML = `<div class="muted">Error: ${esc(e.message)}</div>`; }
 }
 document.getElementById('btn-usage').onclick = () => { loadUsageDrawer(); openDrawer('drawer-usage'); };
+
+// --- Search Drawer ----------------------------------------------------------
+async function runSearch() {
+  const q = document.getElementById('search-query').value.trim();
+  const out = document.getElementById('search-results');
+  if (!q) { out.innerHTML = '<div class="muted">Enter a keyword to search.</div>'; return; }
+  out.innerHTML = '<div class="muted">Searching...</div>';
+  try {
+    const res = await api(`/search?q=${encodeURIComponent(q)}&limit=20`);
+    const sections = [];
+    if (res.memories && res.memories.length) {
+      sections.push(`<div class="setup-box"><strong>CiteMem Memories (${res.memories.length})</strong>${res.memories.map(m => `
+        <div style="font-size:13px;padding:4px 0;border-top:1px solid var(--rule)">
+          <div><strong>${esc(m.key)}</strong> <span class="pill">${esc(m.status)}</span></div>
+          <div class="muted">“${esc(m.quote || m.text)}”</div>
+        </div>
+      `).join('')}</div>`);
+    }
+    if (res.scrapbook && res.scrapbook.length) {
+      sections.push(`<div class="setup-box"><strong>Keepsake Scrapbook (${res.scrapbook.length})</strong>${res.scrapbook.map(d => `
+        <div class="row" style="justify-content:space-between;font-size:13px;padding:4px 0;border-top:1px solid var(--rule)">
+          <span><strong>${esc(d.date)}</strong> — ${esc(d.title)} ${d.mood ? `<span class="muted">(${esc(d.mood)})</span>` : ''}</span>
+          <a class="nav-link" style="padding:3px 8px;font-size:12px" href="/scrapbook/?date=${encodeURIComponent(d.date)}">Open</a>
+        </div>
+      `).join('')}</div>`);
+    }
+    if (res.messages && res.messages.length) {
+      sections.push(`<div class="setup-box"><strong>Journal Entries (${res.messages.length})</strong>${res.messages.map(m => `
+        <div style="font-size:13px;padding:4px 0;border-top:1px solid var(--rule)">
+          <span class="muted">${esc(m.date)} · ${esc(m.role)}</span>
+          <div>${esc(m.content)}</div>
+        </div>
+      `).join('')}</div>`);
+    }
+    out.innerHTML = sections.length ? sections.join('') : `<div class="muted">No matches found for "${esc(q)}".</div>`;
+  } catch (e) {
+    out.innerHTML = `<div class="muted">Error: ${esc(e.message)}</div>`;
+  }
+}
+document.getElementById('btn-search').onclick = () => {
+  openDrawer('drawer-search');
+  setTimeout(() => document.getElementById('search-query').focus(), 40);
+};
+document.getElementById('btn-search-go').onclick = runSearch;
+document.getElementById('search-query').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runSearch();
+});
+
+// --- OS Command Suggestions Drawer ------------------------------------------
+let selectedOsTab = null;
+
+async function loadCommandsDrawer(osOverride = null) {
+  const body = document.getElementById('commands-body');
+  body.innerHTML = '<div class="muted">Loading OS-tailored commands...</div>';
+  try {
+    const url = osOverride ? `/system/commands?os_name=${encodeURIComponent(osOverride)}` : '/system/commands';
+    const data = await api(url);
+    const p = data.profile;
+    selectedOsTab = p.os_id;
+    const tabsHtml = ['macos', 'windows', 'linux'].map(id => {
+      const lbl = id === 'macos' ? 'macOS' : id === 'windows' ? 'Windows' : 'Linux';
+      const isDet = id === data.detected_os ? ' (this machine)' : '';
+      return `<button class="small ${id === p.os_id ? 'active' : ''}" data-os-tab="${id}">${lbl}${isDet}</button>`;
+    }).join('');
+
+    const catsHtml = (data.categories || []).map(cat => `
+      <div class="setup-box">
+        <strong>${esc(cat.category)}</strong>
+        ${(cat.items || []).map(item => `
+          <div style="padding:6px 0;border-top:1px solid var(--rule);display:flex;flex-direction:column;gap:4px">
+            <div class="row" style="justify-content:space-between">
+              <span style="font-size:13px"><strong>${esc(item.title)}</strong></span>
+              <div class="row" style="gap:4px">
+                <button class="small" data-copy-cmd="${esc(item.command)}">Copy</button>
+                <button class="small" data-ask-cmd="${esc(item.command)}" data-ask-os="${esc(p.os_label)}">Ask Maya</button>
+              </div>
+            </div>
+            <code style="display:block;padding:6px 8px;border-radius:7px;background:var(--panel-2);font-size:12px;overflow-x:auto">${esc(item.command)}</code>
+            <div class="muted" style="font-size:12px">${esc(item.desc)}</div>
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
+
+    body.innerHTML = `
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <span class="pill green">Detected: ${esc(data.detected_os === 'macos' ? 'macOS' : data.detected_os === 'windows' ? 'Windows' : 'Linux')}</span>
+        <span class="muted">Shell: <strong>${esc(p.shell)}</strong> · Widget hotkey: <code>${esc(p.hotkey)}</code></span>
+      </div>
+      <div class="tabs">${tabsHtml}</div>
+      ${catsHtml}
+    `;
+
+    body.querySelectorAll('[data-os-tab]').forEach(btn => {
+      btn.onclick = () => loadCommandsDrawer(btn.dataset.osTab);
+    });
+    body.querySelectorAll('[data-copy-cmd]').forEach(btn => {
+      btn.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copyCmd);
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 1200);
+        } catch (_) {}
+      };
+    });
+    body.querySelectorAll('[data-ask-cmd]').forEach(btn => {
+      btn.onclick = () => {
+        closeDrawer('drawer-commands');
+        const input = document.getElementById('msg-input');
+        input.value = `Explain how this ${btn.dataset.askOs} command works and when I should use it: \`${btn.dataset.askCmd}\``;
+        input.focus();
+      };
+    });
+  } catch (e) {
+    body.innerHTML = `<div class="muted">Error: ${esc(e.message)}</div>`;
+  }
+}
+document.getElementById('btn-commands').onclick = () => { loadCommandsDrawer(selectedOsTab); openDrawer('drawer-commands'); };
+
+// --- Weekly Digest Drawer & Live Persona Switcher ---------------------------
+let lastDigestMarkdown = '';
+
+async function loadDigestDrawer() {
+  const body = document.getElementById('digest-body');
+  body.innerHTML = '<div class="muted">Building your 7-day reflection digest...</div>';
+  try {
+    const d = await api('/digest/weekly');
+    lastDigestMarkdown = d.summary_markdown || '';
+    const moodsHtml = (d.moods || []).map(m => `
+      <div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--rule);align-items:center">
+        <div class="row" style="gap:8px">
+          ${m.hero_image_url ? `<img src="${esc(m.hero_image_url)}" alt="" style="width:32px;height:32px;border-radius:7px;object-fit:contain;background:var(--panel-2)" />` : ''}
+          <div>
+            <div><strong>${esc(m.date)}</strong> — ${esc(m.title)}</div>
+            <div class="muted">${esc(m.mood_emoji)} ${esc(m.mood)}</div>
+          </div>
+        </div>
+        ${m.mood_color && /^#[0-9a-fA-F]{3,8}$/.test(m.mood_color) ? `<span style="width:14px;height:14px;border-radius:50%;background:${esc(m.mood_color)};border:1px solid var(--rule-2);flex-shrink:0"></span>` : ''}
+      </div>
+    `).join('') || '<div class="muted">No Keepsake moods recorded in the past 7 days yet.</div>';
+
+    const habitsHtml = (d.tasks.habits || []).map(h => `
+      <div class="row" style="justify-content:space-between;font-size:13px">
+        <span>${esc(h.name)}</span>
+        <span class="muted">${h.checkins_this_week} check-ins · <strong style="color:var(--green)">🔥 ${h.streak}d streak</strong></span>
+      </div>
+    `).join('') || '<div class="muted">No active habits yet.</div>';
+
+    const factsHtml = (d.memories.recent_facts || []).map(f => `
+      <div style="font-size:13px;padding:4px 0;border-top:1px solid var(--rule)">
+        <strong>${esc(f.key)}</strong> <span class="pill">${esc(f.status)}</span>
+        <div class="muted">“${esc(f.quote || f.text)}”</div>
+      </div>
+    `).join('') || '<div class="muted">No new memories extracted this week yet.</div>';
+
+    body.innerHTML = `
+      <div class="muted">Period: <strong>${esc(d.period.start)}</strong> → <strong>${esc(d.period.end)}</strong></div>
+      <div class="stat-grid">
+        <div class="stat"><div class="k">Active Days</div><div class="v">${d.journal.days_active} / 7</div></div>
+        <div class="stat"><div class="k">Journal Entries</div><div class="v">${d.journal.user_messages}</div></div>
+        <div class="stat"><div class="k">Todos Done</div><div class="v">${d.tasks.completed_this_week.length}</div></div>
+        <div class="stat"><div class="k">New Memories</div><div class="v">${d.memories.recent_facts.length}</div></div>
+      </div>
+      <div class="setup-box">
+        <strong>Mood Timeline (Keepsake)</strong>
+        ${moodsHtml}
+      </div>
+      <div class="setup-box">
+        <strong>Habit Consistency &amp; Streaks</strong>
+        ${habitsHtml}
+      </div>
+      <div class="setup-box">
+        <strong>New CiteMem Facts This Week</strong>
+        ${factsHtml}
+      </div>
+    `;
+  } catch (e) {
+    body.innerHTML = `<div class="muted">Error: ${esc(e.message)}</div>`;
+  }
+}
+
+document.getElementById('btn-digest').onclick = () => { loadDigestDrawer(); openDrawer('drawer-digest'); };
+document.getElementById('btn-copy-digest').onclick = async () => {
+  if (!lastDigestMarkdown) return;
+  try {
+    await navigator.clipboard.writeText(lastDigestMarkdown);
+    const btn = document.getElementById('btn-copy-digest');
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy Markdown'; }, 1500);
+  } catch (_) {}
+};
+
+async function loadPersonaSelect() {
+  const sel = document.getElementById('persona-select');
+  if (!sel) return;
+  try {
+    const data = await api('/personas');
+    sel.innerHTML = (data.personas || []).map(p => `<option value="${esc(p.id)}" ${p.id === data.active ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  } catch (_) {}
+}
+document.getElementById('persona-select').onchange = async () => {
+  const id = document.getElementById('persona-select').value;
+  try {
+    const res = await api('/personas/select', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    const chosen = (res.personas || []).find(p => p.id === res.active);
+    appendMsg('system-note', `Persona switched to ${(chosen && chosen.name) || id} (active immediately on next turn).`);
+  } catch (e) {
+    appendMsg('system-note', 'Persona error: ' + e.message);
+  }
+};
+
+// --- Free Push-to-Talk Voice Fallback (Web Speech API) ----------------------
+let pttRec = null;
+document.getElementById('btn-ptt').onclick = () => {
+  const btn = document.getElementById('btn-ptt');
+  if (pttRec) { try { pttRec.stop(); } catch (_) {} pttRec = null; btn.textContent = '🗣️'; return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert('Browser speech recognition is not supported in this browser.'); return; }
+  const rec = new SR();
+  rec.lang = navigator.language || 'en-US';
+  pttRec = rec;
+  btn.textContent = '⏹️';
+  rec.onresult = async e => {
+    const transcript = e.results && e.results[0] && e.results[0][0] && e.results[0][0].transcript;
+    if (transcript) {
+      document.getElementById('msg-input').value = transcript;
+      await sendMessage();
+    }
+  };
+  rec.onend = () => { pttRec = null; btn.textContent = '🗣️'; };
+  rec.start();
+};
 
 // --- OpenAI Realtime Voice ("Dots") WebRTC ----------------------------------
 async function startRealtimeVoice() {
   if (realtimePC) { stopRealtimeVoice(); return; }
   if (!modelState || !modelState.openai || !modelState.openai.connected) {
-    loadModelsDrawer();
-    openDrawer('drawer-models');
-    alert('Add an OpenAI API key in Models to use OpenAI Realtime Voice ("Dots").');
+    showSettings('providers');
+    alert('Add an OpenAI API key under Settings → AI providers to use OpenAI Realtime Voice ("Dots").');
     return;
   }
   const banner = document.getElementById('voice-banner');
@@ -1098,7 +2207,18 @@ async function startRealtimeVoice() {
       headers: { 'Authorization': 'Bearer ' + sess.client_secret, 'Content-Type': 'application/sdp' },
       body: offer.sdp,
     });
-    if (!sdpResp.ok) throw new Error('WebRTC handshake failed (' + sdpResp.status + ')');
+    if (!sdpResp.ok) {
+      let detail = '';
+      try {
+        const raw = await sdpResp.text();
+        const parsed = JSON.parse(raw);
+        detail = (parsed && parsed.error && parsed.error.message) || parsed.message || raw;
+      } catch (_) {}
+      if (sdpResp.status === 429 && !detail) {
+        detail = 'OpenAI rate limit or API billing quota exceeded. Check platform.openai.com billing or try gpt-realtime-mini in Models.';
+      }
+      throw new Error(`WebRTC handshake failed (${sdpResp.status})${detail ? ': ' + detail : ''}`);
+    }
     await realtimePC.setRemoteDescription({ type: 'answer', sdp: await sdpResp.text() });
     statusEl.textContent = `Connected (${sess.voice}) — speak naturally`;
   } catch (e) {
@@ -1122,10 +2242,143 @@ const themeSelect = document.getElementById('theme-select');
 themeSelect.value = document.documentElement.dataset.theme || 'antigravity';
 themeSelect.addEventListener('change', () => {
   const chosen = applyTheme(themeSelect.value);
-  try { localStorage.setItem('mayakeeps_theme', chosen); } catch (_) {}
+  try { localStorage.setItem('keepsake_theme', chosen); localStorage.setItem('mayakeeps_theme', chosen); } catch (_) {}
+});
+
+// --- OS-Accurate Shortcut Labels, Tools Dropdown & Cmd/Ctrl+K Palette -------
+let hostOsProfile = {
+  os_id: /mac/i.test(navigator.platform || navigator.userAgent || '') ? 'macos' : (/win/i.test(navigator.platform || navigator.userAgent || '') ? 'windows' : 'linux'),
+  hotkey: /mac/i.test(navigator.platform || navigator.userAgent || '') ? 'Cmd+Shift+M' : 'Ctrl+Shift+M',
+};
+
+function updateOsShortcutHints() {
+  const isMac = hostOsProfile.os_id === 'macos';
+  const kbd = document.getElementById('kbd-palette-hint');
+  if (kbd) kbd.textContent = isMac ? '⌘K' : 'Ctrl+K';
+}
+updateOsShortcutHints();
+
+api('/system/commands').then(d => {
+  if (d && d.profile) {
+    hostOsProfile = d.profile;
+    updateOsShortcutHints();
+  }
+}).catch(() => {});
+
+async function refreshHeaderCost() {
+  const el = document.getElementById('header-model');
+  if (!el || !modelState || !modelState.settings || !modelState.settings.configured) return;
+  const s = modelState.settings;
+  try {
+    const u = await api('/usage');
+    const st = u.session.totals || {};
+    const costStr = fmtUsd(st.estimated_cost_usd, st.billing_mode);
+    el.textContent = `${s.chat_provider} · ${s.chat_model} · ${costStr}`;
+  } catch (_) {}
+}
+document.getElementById('header-model').onclick = () => showSettings('models');
+
+document.getElementById('btn-tools-menu').onclick = e => {
+  e.stopPropagation();
+  document.getElementById('tools-menu').classList.toggle('open');
+};
+document.addEventListener('click', e => {
+  const tm = document.getElementById('tools-menu');
+  if (tm && tm.classList.contains('open') && !e.target.closest('.tools-menu-wrap')) {
+    tm.classList.remove('open');
+  }
+});
+document.querySelectorAll('#tools-menu button').forEach(b => {
+  b.addEventListener('click', () => document.getElementById('tools-menu').classList.remove('open'));
+});
+
+function getPaletteActions() {
+  const osLabel = hostOsProfile.os_id === 'macos' ? 'macOS' : hostOsProfile.os_id === 'windows' ? 'Windows' : 'Linux';
+  return [
+    { label: 'Inspect CiteMem Memory', hint: 'Memory', run: () => { loadMemoryDrawer(); openDrawer('drawer-memory'); } },
+    { label: 'Open Todos, Habits & Reminders', hint: 'Tasks', run: () => { loadTasksDrawer(); openDrawer('drawer-tasks'); } },
+    { label: 'Open settings', hint: 'Providers & models', run: () => showSettings('providers') },
+    { label: `OS Command Suggestions (${osLabel})`, hint: 'Commands', run: () => { loadCommandsDrawer(hostOsProfile.os_id); openDrawer('drawer-commands'); } },
+    { label: 'Weekly Reflection Digest & Mood Timeline', hint: 'Digest', run: () => { loadDigestDrawer(); openDrawer('drawer-digest'); } },
+    { label: 'Usage, Estimated Costs & Local ZIP Backup', hint: 'Usage', run: () => { loadUsageDrawer(); openDrawer('drawer-usage'); } },
+    { label: 'Open Keepsake Illustrated Scrapbook', hint: 'Scrapbook', run: () => { window.location.href = '/scrapbook/'; } },
+    { label: 'End Current Session & Sync CiteMem', hint: 'Session', run: () => document.getElementById('btn-end').click() },
+  ];
+}
+
+function openPalette() {
+  const bd = document.getElementById('palette-backdrop');
+  const inp = document.getElementById('palette-input');
+  bd.classList.add('open');
+  inp.value = '';
+  renderPalette('');
+  setTimeout(() => inp.focus(), 20);
+}
+function closePalette() {
+  document.getElementById('palette-backdrop').classList.remove('open');
+}
+
+function renderPalette(q) {
+  const list = document.getElementById('palette-list');
+  const low = q.trim().toLowerCase();
+  const actions = getPaletteActions().filter(a => !low || a.label.toLowerCase().includes(low) || a.hint.toLowerCase().includes(low));
+  const items = [];
+  if (low) {
+    items.push({
+      label: `Search journal, CiteMem & scrapbook for "${q.trim()}"`,
+      hint: 'Enter',
+      run: () => {
+        document.getElementById('search-query').value = q.trim();
+        openDrawer('drawer-search');
+        runSearch();
+      },
+    });
+  }
+  items.push(...actions);
+  list.innerHTML = items.map((a, i) => `
+    <button class="palette-item ${i === 0 ? 'selected' : ''}" data-pal-idx="${i}">
+      <span>${esc(a.label)}</span>
+      <span class="kbd-tag">${esc(a.hint)}</span>
+    </button>
+  `).join('');
+  list.querySelectorAll('[data-pal-idx]').forEach(btn => {
+    btn.onclick = () => {
+      const idx = Number(btn.dataset.palIdx);
+      closePalette();
+      if (items[idx]) items[idx].run();
+    };
+  });
+  list._items = items;
+}
+
+document.getElementById('palette-backdrop').addEventListener('click', e => {
+  if (e.target.id === 'palette-backdrop') closePalette();
+});
+document.getElementById('palette-input').addEventListener('input', e => renderPalette(e.target.value));
+document.getElementById('palette-input').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closePalette(); return; }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const list = document.getElementById('palette-list');
+    if (list._items && list._items[0]) {
+      closePalette();
+      list._items[0].run();
+    }
+  }
+});
+document.getElementById('btn-search').onclick = openPalette;
+document.addEventListener('keydown', e => {
+  const isMod = hostOsProfile.os_id === 'macos' ? e.metaKey : (e.ctrlKey || e.metaKey);
+  if (isMod && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    const bd = document.getElementById('palette-backdrop');
+    if (bd.classList.contains('open')) closePalette();
+    else openPalette();
+  }
 });
 
 initApp();
+loadPersonaSelect();
 </script>
 </body>
 </html>

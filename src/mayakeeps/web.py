@@ -16,7 +16,9 @@ from typing import Callable, Optional
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import uvicorn
 
@@ -27,9 +29,12 @@ from . import (
     background_worker,
     chatgpt,
     citemem_store,
+    companion,
     config,
     db,
     gemini,
+    provider_auth,
+    mcp_bridge,
     memory,
     multimodal,
     openai_api,
@@ -43,6 +48,8 @@ from . import (
 )
 
 STATIC_INDEX = Path(__file__).with_name("static") / "index.html"
+STATIC_WIDGET = Path(__file__).with_name("static") / "widget.html"
+STATIC_FONTS = Path(__file__).with_name("static") / "fonts"
 
 _scrapbook_cookie_key = secrets.token_bytes(32)
 _state_lock = threading.Lock()
@@ -115,11 +122,12 @@ def _is_loopback(request: Request) -> bool:
     host = request.client.host if request.client else ""
     if host not in ("127.0.0.1", "::1", "localhost", "testclient"):
         return False
-    origin = request.headers.get("origin")
-    if origin:
-        parsed = urlsplit(origin)
-        if parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
-            return False
+    for hdr in ("origin", "referer"):
+        val = request.headers.get(hdr)
+        if val:
+            parsed = urlsplit(val)
+            if parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+                return False
     return True
 
 
@@ -138,9 +146,21 @@ async def lifespan(_app: FastAPI):
     background_worker.start()
     yield
     background_worker.stop()
+    try:
+        c = db.get_conn()
+        try:
+            c.execute("PRAGMA optimize")
+            c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        finally:
+            c.close()
+    except Exception:
+        pass
 
 
 app = FastAPI(title="MayaKeeps", lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+if STATIC_FONTS.is_dir():
+    app.mount("/static/fonts", StaticFiles(directory=str(STATIC_FONTS)), name="fonts")
 
 # Mount Keepsake Scrapbook at /scrapbook when present
 try:
@@ -157,8 +177,8 @@ except Exception as _sb_exc:
 async def _auth_middleware(request: Request, call_next):
     token = config.WEB_AUTH_TOKEN
     path = request.url.path
-    is_scrapbook_shell = path in ("/scrapbook", "/scrapbook/") or path.startswith("/scrapbook/assets/")
-    if token and path not in ("/", "/health") and not is_scrapbook_shell:
+    is_scrapbook_shell = path in ("/scrapbook", "/scrapbook/") or path.startswith("/scrapbook/assets/") or path.startswith("/static/fonts/")
+    if token and path not in ("/", "/widget", "/health", "/mcp") and not is_scrapbook_shell:
         auth = request.headers.get("authorization", "")
         cookie_tok = request.cookies.get("mayakeeps_token", "")
         bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
@@ -187,7 +207,15 @@ async def _auth_middleware(request: Request, call_next):
             and secrets.compare_digest(request.cookies.get("mayakeeps_media", "").encode(), media_cookie.encode())
         ):
             return JSONResponse({"error": "Authentication required."}, status_code=401)
-    return await call_next(request)
+    response = await call_next(request)
+    if path == "/scrapbook/assets/settings.js":
+        response.headers["Cache-Control"] = "no-cache"
+    if path.startswith("/static/fonts/"):
+        response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
 
 
 # --- Request models ----------------------------------------------------------
@@ -214,6 +242,51 @@ class KeyPayload(BaseModel):
     api_key: str
 
 
+class OAuthConfigPayload(BaseModel):
+    client_id: str
+    client_secret: str = ""
+    issuer: str = ""
+
+
+class VerifyProviderPayload(BaseModel):
+    provider: str
+
+
+class PresetPayload(BaseModel):
+    provider: str
+
+
+class McpServerUpdatePayload(BaseModel):
+    enabled: bool | None = None
+    allow_writes: bool | None = None
+    require_token: bool | None = None
+    rotate_token: bool = False
+
+
+class McpClientPayload(BaseModel):
+    server_id: str | None = None
+    name: str
+    transport: str = "stdio"
+    command: str = ""
+    args: list[str] = []
+    url: str = ""
+    enabled: bool = True
+
+
+class PreferencesPayload(BaseModel):
+    allow_extraction_fallback: bool | None = None
+    lexical_only: bool | None = None
+    weekly_budget_usd: Optional[float] = None
+    checkin_enabled: Optional[bool] = None
+    morning_checkin_hour: Optional[int] = None
+    evening_checkin_hour: Optional[int] = None
+    active_persona: Optional[str] = None
+
+
+class PersonaSelectPayload(BaseModel):
+    id: str
+
+
 class RealtimeSettingsPayload(BaseModel):
     model: str = openai_api.DEFAULT_REALTIME_MODEL
     voice: str = openai_api.DEFAULT_VOICE
@@ -232,6 +305,7 @@ class RealtimeTurnPayload(BaseModel):
 
 
 class MemoryActionPayload(BaseModel):
+    revision: int | None = None
     subject: str = "friend"
     key: str
     reason: str = ""
@@ -279,6 +353,13 @@ def index():
     return HTMLResponse("<h1>MayaKeeps</h1><p>UI bundle missing.</p>")
 
 
+@app.get("/widget", response_class=HTMLResponse)
+def widget_index():
+    if STATIC_WIDGET.exists():
+        return HTMLResponse(STATIC_WIDGET.read_text(encoding="utf-8"))
+    return HTMLResponse("<h1>MayaKeeps Widget</h1><p>Widget UI bundle missing.</p>")
+
+
 @app.get("/health")
 def health():
     st = chatgpt.settings()
@@ -318,6 +399,33 @@ def end_current_session():
         conn.close()
 
 
+class PrivateChat(BaseModel):
+    message: str
+    history: list[dict[str, str]] = []
+
+
+@app.post("/chat/private")
+def private_chat(payload: PrivateChat):
+    """Stateless text-only conversation. No journal, retrieval, tools or transcript logging."""
+    if not payload.message.strip():
+        return JSONResponse({"error": "Message cannot be empty."}, status_code=400)
+    messages = [{"role": "system", "content": memory.load_persona() +
+                 "\nPrivate chat. No memory, journal or tools are available. Do not claim to save anything."}]
+    messages.extend({"role": m["role"], "content": m["content"]} for m in payload.history[-24:]
+                    if m.get("role") in ("user", "assistant") and m.get("content"))
+    messages.append({"role": "user", "content": payload.message})
+
+    def generate():
+        try:
+            for token in providers.chat_stream(messages):
+                yield _sse("token", {"text": token})
+            yield _sse("done", {"private": True})
+        except Exception:
+            yield _sse("error", {"error": "Private reply failed. Check your provider connection."})
+
+    return StreamingResponse(generate(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
+
+
 @app.post("/chat")
 def chat_endpoint(payload: ChatPayload):
     text = (payload.message or "").strip()
@@ -326,7 +434,7 @@ def chat_endpoint(payload: ChatPayload):
     selected = chatgpt.settings()
     if not selected.get("configured"):
         return JSONResponse(
-            {"error": "Connect your ChatGPT subscription or OpenAI API key first."},
+            {"error": "Choose a provider in Settings first."},
             status_code=400,
         )
 
@@ -397,7 +505,7 @@ def _stream_reply(stream, sid, user_msg_id, notices=(), has_images=False):
                 with closing(db.get_conn()) as conn:
                     mid, ts = db.add_message(conn, sid, "assistant", reply, in_reply_to=user_msg_id)
                 _ingest_turn(mid, "assistant", reply, ts)
-            yield _sse("done", {"session_id": sid, "approval_pending": parked})
+            yield _sse("done", {"session_id": sid, "approval_pending": parked, "message_id": user_msg_id})
         except Exception as exc:
             yield _sse("error", {"error": multimodal.VISION_ERROR if has_images else str(exc)})
         finally:
@@ -462,6 +570,19 @@ def api_memory_list(subject: Optional[str] = None, include_refuted: bool = False
     return {"records": citemem_store.list_memories(subject=subject or None, include_refuted=include_refuted)}
 
 
+class ProfileNote(BaseModel):
+    text: str
+    revision: int
+
+
+@app.put("/memory/profile")
+def edit_profile(payload: ProfileNote):
+    try:
+        return {"record": citemem_store.save_profile_note(payload.text, payload.revision)}
+    except Exception as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
+
 @app.get("/memory/history")
 def api_memory_history(subject: str, key: str):
     return {"subject": subject, "key": key, "history": citemem_store.memory_history(subject, key)}
@@ -483,6 +604,7 @@ def api_memory_refute(payload: MemoryActionPayload):
             payload.subject,
             payload.key,
             reason=payload.reason or "Marked as forgotten by user",
+            expected_revision=payload.revision,
         )
         return {"record": rec, "status": citemem_store.memory_status()}
     except Exception as exc:
@@ -494,6 +616,44 @@ def api_memory_sync():
     try:
         res = citemem_store.process_pending_once()
         return {"result": res, "status": citemem_store.memory_status()}
+    except Exception as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
+
+@app.post("/memory/upload")
+async def api_memory_upload(
+    request: Request,
+    name: str = "document.txt",
+    subject: str = "friend",
+    sync: bool = True,
+):
+    data = await request.body()
+    try:
+        clean_name, media_type, text, _ = attachments.parse(name, data)
+        if media_type.startswith("image/") or not text.strip():
+            return JSONResponse(
+                {"error": "Memory file upload requires a text-extractable document (PDF, DOCX, TXT, MD, CSV, or JSON)."},
+                status_code=400,
+            )
+        ingested = citemem_store.ingest_document(clean_name, text, subject=subject)
+        sync_res = None
+        sync_error = None
+        if sync:
+            try:
+                sync_res = citemem_store.process_pending_once()
+            except Exception as exc:
+                sync_error = str(exc)
+                background_worker.nudge()
+        else:
+            background_worker.nudge()
+        return {
+            "upload": ingested,
+            "sync": sync_res,
+            "sync_error": sync_error,
+            "status": citemem_store.memory_status(),
+        }
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
     except Exception as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
 
@@ -576,6 +736,30 @@ def model_openai_realtime(payload: RealtimeSettingsPayload):
     return _model_result(_do)
 
 
+@app.post("/models/{provider}/credential/{mode}")
+def change_credential(provider: str, mode: str, request: Request, remove: bool = False):
+    if not _is_loopback(request):
+        return JSONResponse({"error": "Manage credentials on localhost."}, status_code=403)
+    module = {"gemini": gemini}.get(provider)
+    if not module or mode not in ("api_key", "oauth"):
+        return JSONResponse({"error": "Unknown credential."}, status_code=400)
+
+    def change():
+        if remove:
+            if mode == "oauth":
+                module.disconnect_oauth()
+            else:
+                module.clear_key()
+            if not module.status()["connected"]:
+                chatgpt.reset_provider(provider)
+        else:
+            module._fetch_models(module.oauth_headers() if mode == "oauth" else {"x-goog-api-key": module.api_key()})
+            provider_auth.select(module.state_dir(), mode)
+        return module.status()
+
+    return _model_result(change)
+
+
 @app.post("/models/gemini/key")
 def model_gemini_key(payload: KeyPayload, request: Request):
     if not _is_loopback(request):
@@ -600,11 +784,172 @@ def model_gemini_catalog():
 def model_gemini_disconnect():
     def _do():
         gemini.clear_key()
+        gemini.disconnect_oauth()
+        provider_auth.forget_selection(gemini.state_dir())
         if not gemini.status()["connected"]:
             chatgpt.reset_provider("gemini")
         return chatgpt.status()
 
     return _model_result(_do)
+
+
+@app.post("/models/gemini/login")
+def model_gemini_login(request: Request, source: str = "browser"):
+    if not _is_loopback(request):
+        return JSONResponse(
+            {"error": "Open MayaKeeps on http://127.0.0.1:8765 on your computer to sign in with Google."},
+            status_code=403,
+        )
+    return _model_result(lambda: gemini.begin_login(source))
+
+
+@app.post("/models/gemini/oauth-config")
+def model_gemini_oauth_config(payload: OAuthConfigPayload, request: Request):
+    if not _is_loopback(request):
+        return JSONResponse(
+            {"error": "Open MayaKeeps on http://127.0.0.1:8765 on your computer to configure Google sign-in."},
+            status_code=403,
+        )
+    return _model_result(lambda: gemini.save_oauth_config(payload.client_id, payload.client_secret))
+
+
+@app.get("/models/local/catalog")
+def model_local_catalog():
+    return _model_result(lambda: {"models": providers.local_available_models()})
+
+
+@app.post("/models/verify")
+def model_verify(payload: VerifyProviderPayload):
+    return providers.verify_provider(payload.provider)
+
+
+@app.post("/models/preset")
+def model_preset(payload: PresetPayload):
+    return _model_result(lambda: companion.apply_best_value_preset(payload.provider))
+
+
+# ---------- Bidirectional MCP (Model Context Protocol) Bridge ----------
+
+
+@app.post("/mcp")
+async def mcp_http_endpoint(request: Request):
+    """Streamable HTTP MCP JSON-RPC 2.0 endpoint (loopback-only + bearer token auth)."""
+    if not _is_loopback(request):
+        return JSONResponse(
+            {"jsonrpc": "2.0", "id": None, "error": {"code": -32000, "message": "MCP endpoint is loopback-only."}},
+            status_code=403,
+        )
+    auth_hdr = request.headers.get("authorization") or ""
+    if not mcp_bridge.verify_http_auth(auth_hdr):
+        return JSONResponse(
+            {"jsonrpc": "2.0", "id": None, "error": {"code": -32001, "message": "Missing or invalid MCP token."}},
+            status_code=401,
+        )
+    raw_body = await request.body()
+    if len(raw_body) > mcp_bridge.MAX_MCP_REQUEST_BYTES:
+        return JSONResponse(
+            {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "MCP request body exceeds 512 KB limit."}},
+            status_code=413,
+        )
+    try:
+        payload = json.loads(raw_body.decode("utf-8"))
+    except Exception:
+        return JSONResponse(
+            {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Invalid JSON body."}},
+            status_code=400,
+        )
+    reply = mcp_bridge.handle_jsonrpc(payload, token=auth_hdr.strip()[7:].strip())
+    if reply is None:
+        return JSONResponse({"ok": True}, status_code=202)
+    return JSONResponse(reply)
+
+
+class GrantPayload(BaseModel):
+    scopes: list[str]
+
+
+@app.post("/api/mcp/grants/{client}")
+def grant_integration(client: str, payload: GrantPayload, request: Request):
+    if not _is_loopback(request):
+        return JSONResponse({"error": "Manage access on localhost."}, status_code=403)
+    try:
+        token = mcp_bridge.grant_access(client, payload.scopes)
+    except mcp_bridge.McpError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    return JSONResponse({"token": token}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/mcp/server/token")
+def api_mcp_server_reveal_token(request: Request):
+    if not _is_loopback(request):
+        return JSONResponse({"error": "MCP token can only be revealed on localhost."}, status_code=403)
+    tok = mcp_bridge.reveal_server_token()
+    if not tok:
+        return JSONResponse({"error": "MCP Bearer token authentication is not enabled."}, status_code=400)
+    return {"auth_token": tok}
+
+
+@app.get("/api/mcp/status")
+def api_mcp_status(request: Request):
+    base = str(request.base_url).rstrip("/")
+    return mcp_bridge.status(base_url=base)
+
+
+@app.patch("/api/mcp/server")
+def api_mcp_server_update(payload: McpServerUpdatePayload, request: Request):
+    if not _is_loopback(request):
+        return JSONResponse({"error": "MCP settings can only be changed on localhost."}, status_code=403)
+    mcp_bridge.update_server_settings(
+        enabled=payload.enabled,
+        allow_writes=payload.allow_writes,
+        require_token=payload.require_token,
+        rotate_token=payload.rotate_token,
+    )
+    return mcp_bridge.status(base_url=str(request.base_url).rstrip("/"))
+
+
+@app.post("/api/mcp/clients")
+def api_mcp_client_save(payload: McpClientPayload, request: Request):
+    if not _is_loopback(request):
+        return JSONResponse({"error": "MCP servers can only be configured on localhost."}, status_code=403)
+    try:
+        entry = mcp_bridge.save_client(
+            server_id=payload.server_id,
+            name=payload.name,
+            transport=payload.transport,
+            command=payload.command,
+            args=payload.args,
+            url=payload.url,
+            enabled=payload.enabled,
+        )
+        return {"client": entry, "status": mcp_bridge.status(base_url=str(request.base_url).rstrip("/"))}
+    except mcp_bridge.McpError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
+
+@app.delete("/api/mcp/clients/{server_id}")
+def api_mcp_client_delete(server_id: str, request: Request):
+    if not _is_loopback(request):
+        return JSONResponse({"error": "MCP servers can only be removed on localhost."}, status_code=403)
+    mcp_bridge.delete_client(server_id)
+    return {"ok": True, "status": mcp_bridge.status(base_url=str(request.base_url).rstrip("/"))}
+
+
+@app.post("/api/mcp/clients/{server_id}/discover")
+def api_mcp_client_discover(server_id: str, request: Request):
+    if not _is_loopback(request):
+        return JSONResponse({"error": "MCP discovery can only be run on localhost."}, status_code=403)
+    try:
+        srv = mcp_bridge.discover_client_tools(server_id)
+        return {"client": srv, "status": mcp_bridge.status(base_url=str(request.base_url).rstrip("/"))}
+    except mcp_bridge.McpError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
+
+try:
+    mcp_bridge.sync_external_tools()
+except Exception:
+    pass
 
 
 @app.post("/models/select")
@@ -728,7 +1073,7 @@ def api_habits():
         out = []
         for h in rows:
             checkins = [dict(c) for c in db.get_recent_checkins(conn, h["id"], limit=7)]
-            out.append({**dict(h), "recent_checkins": checkins})
+            out.append({**dict(h), "recent_checkins": checkins, "streak": companion.habit_streak(conn, int(h["id"]))})
         return {"habits": out}
     finally:
         conn.close()
@@ -817,9 +1162,94 @@ def api_usage():
     conn = db.get_conn()
     try:
         sid = _ensure_session(conn)
-        return usage.report(conn, sid)
+        rep = usage.report(conn, sid)
+        prefs = companion.get_preferences()
+        week_cost = rep["week"]["totals"].get("estimated_cost_usd") or 0.0
+        budget = prefs.get("weekly_budget_usd")
+        rep["budget"] = {
+            "weekly_budget_usd": budget,
+            "week_cost_usd": week_cost,
+            "ratio": round(week_cost / budget, 3) if (budget and budget > 0) else 0.0,
+            "near_budget": bool(budget and budget > 0 and week_cost >= 0.8 * budget),
+            "over_budget": bool(budget and budget > 0 and week_cost >= budget),
+        }
+        rep["preferences"] = prefs
+        return rep
     finally:
         conn.close()
+
+
+@app.get("/preferences")
+def api_get_preferences():
+    return companion.get_preferences()
+
+
+@app.patch("/preferences")
+def api_patch_preferences(payload: PreferencesPayload):
+    try:
+        return companion.save_preferences(payload.model_dump(exclude_unset=True))
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
+
+@app.get("/search")
+def api_search(q: str = "", limit: int = 20):
+    conn = db.get_conn()
+    try:
+        return companion.search_all(conn, q, limit=min(max(limit, 1), 50))
+    finally:
+        conn.close()
+
+
+@app.get("/export/backup")
+def api_export_backup():
+    conn = db.get_conn()
+    try:
+        data, filename = companion.build_backup_zip(conn)
+        return Response(
+            content=data,
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    finally:
+        conn.close()
+
+
+@app.get("/widget/ambient")
+def api_widget_ambient():
+    conn = db.get_conn()
+    try:
+        sid = _ensure_session(conn)
+        return companion.widget_ambient_state(conn, sid)
+    finally:
+        conn.close()
+
+
+@app.get("/personas")
+def api_list_personas():
+    return companion.list_personas()
+
+
+@app.post("/personas/select")
+def api_select_persona(payload: PersonaSelectPayload):
+    try:
+        return companion.select_persona(payload.id)
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
+
+@app.get("/digest/weekly")
+def api_weekly_digest():
+    conn = db.get_conn()
+    try:
+        return companion.weekly_digest(conn)
+    finally:
+        conn.close()
+
+
+@app.get("/system/commands")
+def api_system_commands(os_name: Optional[str] = None):
+    return companion.os_command_suggestions(os_name)
 
 
 def serve() -> None:
