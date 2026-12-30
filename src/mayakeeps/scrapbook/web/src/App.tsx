@@ -1,3 +1,4 @@
+import { Connections } from "./Connections";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -15,10 +16,13 @@ import type {
   DayDetail,
   DaySummary,
   HealthInfo,
+  ImageModelOption,
   PaperStyle,
+  ProviderVerifyResult,
   ScrapbookItem,
   StickerAsset,
   StickerCountOption,
+  TextModelOption,
   UsageSummary,
 } from "./types";
 import { JournalSpread } from "./components/JournalSpread";
@@ -35,7 +39,7 @@ const VALID_THEMES: ThemeName[] = ["paper", "botanical", "warm", "antigravity", 
 function getInitialTheme(): ThemeName {
   try {
     const saved =
-      localStorage.getItem("keepsake_theme") || localStorage.getItem("maya_theme") || "paper";
+      localStorage.getItem("keepsake_theme") || localStorage.getItem("mayakeeps_theme") || localStorage.getItem("maya_theme") || "paper";
     if (VALID_THEMES.includes(saved as ThemeName)) return saved as ThemeName;
   } catch {
     // ignore
@@ -83,8 +87,8 @@ export default function App() {
     preview?: string;
   } | null>(null);
   const [isRegenerating, setIsRegenerating] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
-  const [modelsOpen, setModelsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(location.hash === "#journal");
+  const [modelsOpen, setModelsOpen] = useState(location.hash === "#models");
   const [aiSettings, setAiSettings] = useState<AISettings>({
     text_provider: "gemini",
     text_model: "gemini-4-hydrogen",
@@ -98,6 +102,9 @@ export default function App() {
     image_model: "gemini-nano-banana-2.1",
   });
   const [toast, setToast] = useState<string | null>(null);
+  const [verifyingProviders, setVerifyingProviders] = useState(false);
+  const [verifyMap, setVerifyMap] = useState<Record<string, ProviderVerifyResult>>({});
+  const [accountMsg, setAccountMsg] = useState<string>("");
   const esRef = useRef<EventSource | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -301,6 +308,7 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     try {
       localStorage.setItem("keepsake_theme", theme);
+      if (theme !== "botanical") localStorage.setItem("mayakeeps_theme", theme);
     } catch {
       // ignore
     }
@@ -661,6 +669,126 @@ export default function App() {
     );
   };
 
+  const handleVerifyProviders = useCallback(async () => {
+    if (!health) return;
+    setVerifyingProviders(true);
+    try {
+      const targets: string[] = [];
+      if (health.openai_configured) targets.push("openai");
+      if (health.gemini_configured) targets.push("gemini");
+      if (health.gemini_sub_configured) targets.push("gemini_sub");
+      if (health.chatgpt_configured) targets.push("chatgpt");
+      if (!targets.length) {
+        showToast("Connect OpenAI, Gemini, or ChatGPT in MayaKeeps Models first.");
+        return;
+      }
+      const results = await Promise.all(targets.map((p) => api.verifyProvider(p)));
+      const nextMap: Record<string, ProviderVerifyResult> = {};
+      for (const r of results) nextMap[r.provider] = r;
+      setVerifyMap(nextMap);
+
+      setHealth((cur) => {
+        if (!cur?.providers) return cur;
+        const verifiedProvs = new Set(results.filter((r) => r.ok).map((r) => r.provider));
+        const keptText = cur.providers.text_models.filter((m) => !verifiedProvs.has(m.provider));
+        const keptImg = cur.providers.image_models.filter((m) => !verifiedProvs.has(m.provider));
+        const newText: TextModelOption[] = [...keptText];
+        const newImg: ImageModelOption[] = [...keptImg];
+        const seenT = new Set(newText.map((m) => `${m.provider}:${m.id}`));
+        const seenI = new Set(newImg.map((m) => `${m.provider}:${m.id}`));
+        for (const r of results) {
+          if (!r.ok) continue;
+          for (const tm of r.text_models) {
+            const k = `${tm.provider}:${tm.id}`;
+            if (!seenT.has(k)) {
+              seenT.add(k);
+              newText.push(tm);
+            }
+          }
+          for (const im of r.image_models) {
+            const k = `${im.provider}:${im.id}`;
+            if (!seenI.has(k)) {
+              seenI.add(k);
+              newImg.push(im);
+            }
+          }
+        }
+        return { ...cur, providers: { text_models: newText, image_models: newImg } };
+      });
+      const okCount = results.filter((r) => r.ok).length;
+      showToast(`Verified ${okCount}/${results.length} connected provider(s)`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Verification failed");
+    } finally {
+      setVerifyingProviders(false);
+    }
+  }, [health, showToast]);
+
+  const handleAccountLogin = useCallback(
+    async (provider: "gemini" | "chatgpt") => {
+      const label = provider === "gemini" ? "Google" : "ChatGPT";
+      setAccountMsg(`Starting ${label} sign-in...`);
+      try {
+        const r = await api.loginProvider(provider);
+        if (r.connected) {
+          const fresh = await api.health();
+          setHealth(fresh);
+          setAccountMsg(`Connected to ${label} (${r.source || "account"}).`);
+          showToast(`Connected to ${label}`);
+          return;
+        }
+        if (r.needs_oauth_config) {
+          setAccountMsg(
+            r.message || `Open MayaKeeps Models → OAuth Setup to enter your ${label} OAuth Client ID.`
+          );
+          return;
+        }
+        if (r.pending) {
+          setAccountMsg(`Complete ${label} sign-in in your browser...`);
+        }
+        if (r.url) {
+          window.open(r.url, "_blank", "noopener");
+          setAccountMsg(
+            r.user_code
+              ? `Enter code ${r.user_code} at ${r.url} to finish ${label} sign-in...`
+              : `Complete ${label} sign-in in your browser...`
+          );
+        }
+        if (r.url || r.pending) {
+          let tries = 0;
+          const timer = window.setInterval(async () => {
+            tries += 1;
+            if (tries > 155) {
+              setAccountMsg("Sign-in timed out. Try again.");
+              window.clearInterval(timer);
+              return;
+            }
+            try {
+              const fresh = await api.health();
+              const info = fresh.provider_auth?.[provider === "gemini" ? "gemini_sub" : provider];
+              if (info?.login?.state === "error" || info?.login?.state === "idle") {
+                window.clearInterval(timer);
+                setAccountMsg(info.login.message || "Sign-in timed out. Try again.");
+                return;
+              }
+              if (info?.connected && info.login?.state !== "pending") {
+                window.clearInterval(timer);
+                setHealth(fresh);
+                setAccountMsg(`Signed in to ${label}${info.email ? ` (${info.email})` : ""}!`);
+                showToast(`Signed in to ${label}`);
+              }
+            } catch {
+              // keep polling
+            }
+          }, 2000);
+        }
+      } catch (err) {
+        setAccountMsg(err instanceof Error ? err.message : `${label} sign-in failed.`);
+      }
+    },
+    [showToast]
+  );
+
   const handleSaveAISettings = async (next: AISettings) => {
     try {
       const res = await api.updateSettings(next);
@@ -745,7 +873,7 @@ export default function App() {
               setDraftAiSettings(aiSettings);
               setModelsOpen(true);
             }}
-            title="Switch AI provider & models (Gemini / OpenAI)"
+            title="Connections and models"
           >
             <SlidersHorizontal size={13} /> {activeImageLabel}
           </button>
@@ -836,47 +964,123 @@ export default function App() {
 
       {modelsOpen && health?.providers && (
         <Modal titleId="models-modal-title" onClose={() => setModelsOpen(false)}>
-            <h2 id="models-modal-title">AI Providers &amp; Models</h2>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <h2 id="models-modal-title" style={{ margin: 0 }}>AI settings</h2>
+              <button
+                className="btn"
+                disabled={verifyingProviders}
+                onClick={handleVerifyProviders}
+                style={{ fontSize: "0.78rem", padding: "5px 10px" }}
+              >
+                {verifyingProviders ? "Verifying..." : "Refresh models"}
+              </button>
+            </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: "0.78rem" }}>
-              <span
-                className="source-pill"
-                style={{
-                  background: health.gemini_configured
-                    ? "rgba(94, 130, 107, 0.16)"
-                    : "rgba(180, 62, 46, 0.12)",
-                  color: health.gemini_configured ? "#3d5f49" : "#9c3232",
-                }}
-              >
-                {health.gemini_configured ? "✓ Gemini API ready" : "✕ GEMINI_API_KEY missing"}
-              </span>
-              <span
-                className="source-pill"
-                style={{
-                  background: health.openai_configured
-                    ? "rgba(94, 130, 107, 0.16)"
-                    : "rgba(180, 62, 46, 0.12)",
-                  color: health.openai_configured ? "#3d5f49" : "#9c3232",
-                }}
-              >
-                {health.openai_configured ? "✓ OpenAI API ready" : "✕ OPENAI_API_KEY missing"}
-              </span>
-              <span
-                className="source-pill"
-                style={{
-                  background: health.chatgpt_configured
-                    ? "rgba(94, 130, 107, 0.16)"
-                    : "rgba(180, 62, 46, 0.12)",
-                  color: health.chatgpt_configured ? "#3d5f49" : "#9c3232",
-                }}
-              >
-                {health.chatgpt_configured
-                  ? "✓ ChatGPT Plan connected (Maya)"
-                  : "✕ ChatGPT Plan not signed in"}
-              </span>
+              {[
+                { key: "gemini_sub", label: "Google account", ok: Boolean(health.gemini_sub_configured) },
+                { key: "chatgpt", label: "ChatGPT Plan", ok: Boolean(health.chatgpt_configured) },
+                { key: "openai", label: "OpenAI API", ok: Boolean(health.openai_configured) },
+                { key: "gemini", label: "Gemini API", ok: Boolean(health.gemini_configured) },
+              ].filter(p => p.ok || verifyMap[p.key]).map((p) => {
+                const v = verifyMap[p.key];
+                const auth = health.provider_auth?.[p.key];
+                const modeTag = auth?.connected
+                  ? auth.auth_mode === "oauth"
+                    ? auth.email
+                      ? `Account: ${auth.email}`
+                      : "Account"
+                    : ""
+                  : "";
+                const isErr = v && !v.ok;
+                const isOk = v ? v.ok : p.ok;
+                return (
+                  <span
+                    key={p.key}
+                    className="source-pill"
+                    title={v?.error || ""}
+                    style={{
+                      background: isErr
+                        ? "rgba(180, 62, 46, 0.14)"
+                        : isOk
+                        ? "rgba(94, 130, 107, 0.16)"
+                        : "rgba(180, 62, 46, 0.10)",
+                      color: isErr ? "#9c3232" : isOk ? "#3d5f49" : "#9c3232",
+                    }}
+                  >
+                    {v
+                      ? v.ok
+                        ? `✓ ${p.label} (${v.latency_ms ?? 0}ms)`
+                        : `✕ ${p.label}: failed`
+                      : p.ok
+                      ? `✓ ${p.label}${modeTag ? ` · ${modeTag}` : ""}`
+                      : `✕ ${p.label} not set`}
+                  </span>
+                );
+              })}
             </div>
 
+            {IS_EMBEDDED_IN_MAYA ? (
+              <details>
+                <summary style={{cursor:"pointer"}}>Manage connections</summary>
+                <Connections onChange={async () => {
+                  setVerifyMap({});
+                  const fresh = await api.health();
+                  setHealth(fresh);
+                  if (fresh.settings) {setAiSettings(fresh.settings); setDraftAiSettings(fresh.settings);}
+                }}/>
+              </details>
+            ) : (
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              <button
+                className="btn"
+                style={{ fontSize: "0.75rem", padding: "4px 9px" }}
+                onClick={() => handleAccountLogin("gemini")}
+              >
+                {health.gemini_sub_configured
+                  ? "Reconnect Google (Gemini)"
+                  : health.provider_auth?.gemini?.adc_available &&
+                    !health.provider_auth?.gemini?.oauth_configured
+                  ? "Connect Google (ADC)"
+                  : "Sign in with Google (Gemini)"}
+              </button>
+              <button
+                className="btn"
+                style={{ fontSize: "0.75rem", padding: "4px 9px" }}
+                onClick={() => handleAccountLogin("chatgpt")}
+              >
+                {health.chatgpt_configured ? "Reconnect ChatGPT" : "Sign in with ChatGPT"}
+              </button>
+            </div>)}
+            {accountMsg && (
+              <div style={{ fontSize: "0.76rem", color: "var(--ink-soft)" }}>{accountMsg}</div>
+            )}
+
+            {usage && (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  flexWrap: "wrap",
+                  padding: "8px 10px",
+                  borderRadius: 10,
+                  background: "rgba(120, 100, 80, 0.08)",
+                  fontSize: "0.78rem",
+                }}
+              >
+                <span>
+                  <strong>Today est. spend:</strong> $
+                  {(usage.today?.estimated_cost_usd ?? 0).toFixed(4)} ({usage.today?.images_generated ?? 0} stickers)
+                </span>
+                <span>
+                  <strong>All-time:</strong> $
+                  {(usage.total?.estimated_cost_usd ?? 0).toFixed(4)} ({usage.total?.images_generated ?? 0} stickers)
+                </span>
+              </div>
+            )}
+
             <label className="field-label">
-              Journal Reader &amp; Mood Analysis Model
+              Journal reading and mood
               <select
                 className="field-input"
                 value={draftAiSettings.text_model}
@@ -895,10 +1099,11 @@ export default function App() {
               >
                 {health.providers.text_models.map((m) => (
                   <option
-                    key={m.id}
+                    key={`${m.provider}:${m.id}`}
                     value={m.id}
                     disabled={
                       (m.provider === "gemini" && !health.gemini_configured) ||
+                      (m.provider === "gemini_sub" && !health.gemini_sub_configured) ||
                       (m.provider === "openai" && !health.openai_configured) ||
                       (m.provider === "chatgpt" && !health.chatgpt_configured)
                     }
@@ -914,7 +1119,7 @@ export default function App() {
             </label>
 
             <label className="field-label">
-              Sticker Illustrator Model
+              Sticker illustrations
               <select
                 className="field-input"
                 value={draftAiSettings.image_model}
@@ -933,10 +1138,11 @@ export default function App() {
               >
                 {health.providers.image_models.map((m) => (
                   <option
-                    key={m.id}
+                    key={`${m.provider}:${m.id}`}
                     value={m.id}
                     disabled={
                       (m.provider === "gemini" && !health.gemini_configured) ||
+                      (m.provider === "gemini_sub" && !health.gemini_sub_configured) ||
                       (m.provider === "openai" && !health.openai_configured) ||
                       (m.provider === "chatgpt" && !health.chatgpt_configured)
                     }
@@ -952,8 +1158,8 @@ export default function App() {
             </label>
 
             <p style={{ margin: 0, fontSize: "0.78rem", color: "var(--ink-soft)" }}>
-              You can mix &amp; match freely. Image rates reflect published image-output pricing;
-              prompt input tokens may add slightly.
+              Prices are estimates. Google account access may incur API charges.
+              Verify billing with your provider. The model choices here apply only to Keepsake.
             </p>
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>

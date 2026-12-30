@@ -28,10 +28,13 @@ from .ai_illustrator import (
     estimate_cost_usd,
     generate_sticker_png,
     get_active_pricing,
+    get_provider_auth_summary,
     has_chatgpt_plan,
     has_gemini_key,
+    has_gemini_subscription,
     has_openai_key,
     resolve_ai_settings,
+    verify_scrapbook_provider,
 )
 
 
@@ -48,7 +51,7 @@ app = FastAPI(title="Keepsake Scrapbook Journal API", version="1.0.0", lifespan=
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origin_regex=r"^https?://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -261,6 +264,10 @@ class UpdateSettingsRequest(BaseModel):
     image_model: str | None = None
 
 
+class VerifyProviderRequest(BaseModel):
+    provider: str
+
+
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     db.init_db()
@@ -269,8 +276,10 @@ def health() -> dict[str, Any]:
         "ok": True,
         "maya_db_connected": maya_reader.MAYA_DB_PATH.exists(),
         "gemini_configured": has_gemini_key(),
+        "gemini_sub_configured": has_gemini_subscription(),
         "openai_configured": has_openai_key(),
         "chatgpt_configured": has_chatgpt_plan(),
+        "provider_auth": get_provider_auth_summary(),
         "vibes": STYLE_VIBES,
         "providers": PROVIDER_CATALOG,
         "settings": settings,
@@ -287,9 +296,45 @@ def get_ai_settings() -> dict[str, Any]:
         "pricing": get_active_pricing(settings),
         "providers": PROVIDER_CATALOG,
         "gemini_configured": has_gemini_key(),
+        "gemini_sub_configured": has_gemini_subscription(),
         "openai_configured": has_openai_key(),
         "chatgpt_configured": has_chatgpt_plan(),
+        "provider_auth": get_provider_auth_summary(),
     }
+
+
+@app.post("/api/providers/verify")
+def verify_provider(req: VerifyProviderRequest) -> dict[str, Any]:
+    return verify_scrapbook_provider(req.provider)
+
+
+@app.post("/api/providers/{provider}/login")
+def provider_account_login(provider: str, request: Request) -> dict[str, Any]:
+    from urllib.parse import urlsplit
+
+    host = request.client.host if request.client else ""
+    origin = request.headers.get("origin")
+    origin_ok = True
+    if origin:
+        origin_ok = urlsplit(origin).hostname in ("127.0.0.1", "localhost", "::1")
+    if host not in ("127.0.0.1", "::1", "localhost", "testclient") or not origin_ok:
+        raise HTTPException(
+            status_code=403,
+            detail="Open Keepsake on http://127.0.0.1:8765 on your computer to sign in.",
+        )
+    prov = (provider or "").strip().lower()
+    try:
+        if prov == "gemini":
+            from ... import gemini as mk_gem
+            return mk_gem.begin_login()
+        if prov == "chatgpt":
+            from ... import chatgpt as mk_cg
+            return {"url": mk_cg.begin_login()}
+        raise HTTPException(status_code=400, detail=f"Account sign-in is not supported for '{prov}'.")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.patch("/api/settings")

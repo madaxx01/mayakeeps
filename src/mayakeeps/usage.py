@@ -11,6 +11,73 @@ from . import temporal
 
 _context = ContextVar("mayakeeps_usage", default=None)
 
+# Estimated API pricing in USD per 1,000,000 tokens:
+# (input_per_m, cached_input_per_m, output_per_m)
+# Subscriptions (ChatGPT plan) and local models (Ollama / OpenAI-compatible) are $0.00 API cost.
+MODEL_PRICING_PER_M: dict[str, tuple[float, float, float]] = {
+    # OpenAI chat & reasoning
+    "gpt-5": (1.25, 0.125, 10.00),
+    "gpt-5-mini": (0.25, 0.025, 2.00),
+    "gpt-5-nano": (0.05, 0.005, 0.40),
+    "gpt-4.1": (2.00, 0.50, 8.00),
+    "gpt-4.1-mini": (0.40, 0.10, 1.60),
+    "gpt-4.1-nano": (0.10, 0.025, 0.40),
+    "gpt-4o": (2.50, 1.25, 10.00),
+    "gpt-4o-mini": (0.15, 0.075, 0.60),
+    "o3": (2.00, 0.50, 8.00),
+    "o4-mini": (1.10, 0.275, 4.40),
+    # OpenAI Realtime & Embeddings
+    "gpt-realtime": (4.00, 0.40, 16.00),
+    "gpt-realtime-mini": (0.60, 0.06, 2.40),
+    "text-embedding-3-small": (0.02, 0.02, 0.00),
+    "text-embedding-3-large": (0.13, 0.13, 0.00),
+    # Google Gemini
+    "gemini-2.5-pro": (1.25, 0.3125, 10.00),
+    "gemini-2.5-flash": (0.30, 0.075, 2.50),
+    "gemini-2.5-flash-lite": (0.10, 0.025, 0.40),
+    "gemini-2.0-flash": (0.10, 0.025, 0.40),
+}
+
+_ZERO_COST_PROVIDERS = {"chatgpt", "ollama", "openai-compatible", "local"}
+
+
+def lookup_pricing(provider: str, model: str) -> tuple[tuple[float, float, float] | None, str]:
+    """Return ((input_per_m, cached_per_m, output_per_m) | None, billing_mode)."""
+    prov = (provider or "").strip().lower()
+    if prov == "chatgpt":
+        return (0.0, 0.0, 0.0), "subscription"
+    if prov in ("ollama", "openai-compatible", "local"):
+        return (0.0, 0.0, 0.0), "local"
+    mid = (model or "").strip().lower()
+    if mid in MODEL_PRICING_PER_M:
+        return MODEL_PRICING_PER_M[mid], "api"
+    # Longest prefix match (e.g. "gpt-4.1-mini-2025-04-14" -> "gpt-4.1-mini")
+    for prefix in sorted(MODEL_PRICING_PER_M, key=len, reverse=True):
+        if mid.startswith(prefix):
+            return MODEL_PRICING_PER_M[prefix], "api"
+    return None, "api"
+
+
+def estimate_row_cost(row: dict) -> tuple[float | None, float | None, float | None, str]:
+    """Return (total_usd, input_usd, output_usd, billing_mode) for a single usage row."""
+    rates, billing_mode = lookup_pricing(row.get("provider", ""), row.get("model", ""))
+    if rates is None:
+        return None, None, None, billing_mode
+    if billing_mode in ("subscription", "local"):
+        return 0.0, 0.0, 0.0, billing_mode
+    inp = row.get("input_tokens")
+    out = row.get("output_tokens")
+    if inp is None and out is None:
+        return None, None, None, billing_mode
+    inp = inp or 0
+    out = out or 0
+    cached = min(inp, row.get("cached_input_tokens") or 0)
+    uncached = max(0, inp - cached)
+    in_rate, cached_rate, out_rate = rates
+    in_cost = (uncached * in_rate + cached * cached_rate) / 1_000_000.0
+    out_cost = (out * out_rate) / 1_000_000.0
+    return in_cost + out_cost, in_cost, out_cost, billing_mode
+
 
 @contextmanager
 def scope(conn, session_id, purpose):
@@ -159,6 +226,29 @@ def totals(rows):
     result["statuses"] = {
         s: sum(r["status"] == s for r in rows) for s in ("success", "error", "aborted")
     }
+    total_cost = 0.0
+    in_cost_sum = 0.0
+    out_cost_sum = 0.0
+    priced_calls = 0
+    unpriced_calls = 0
+    modes = set()
+    for r in rows:
+        c_tot, c_in, c_out, mode = estimate_row_cost(r)
+        modes.add(mode)
+        if c_tot is None:
+            unpriced_calls += 1
+        else:
+            priced_calls += 1
+            total_cost += c_tot
+            in_cost_sum += c_in or 0.0
+            out_cost_sum += c_out or 0.0
+    result["estimated_cost_usd"] = round(total_cost, 6) if (rows and priced_calls > 0) else (0.0 if not rows else None)
+    result["input_cost_usd"] = round(in_cost_sum, 6) if (rows and priced_calls > 0) else (0.0 if not rows else None)
+    result["output_cost_usd"] = round(out_cost_sum, 6) if (rows and priced_calls > 0) else (0.0 if not rows else None)
+    result["unpriced_calls"] = unpriced_calls
+    result["billing_mode"] = (
+        next(iter(modes)) if len(modes) == 1 else ("mixed" if len(modes) > 1 else "none")
+    )
     return result
 
 

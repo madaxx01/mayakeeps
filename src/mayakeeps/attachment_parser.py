@@ -16,7 +16,14 @@ def limit_memory():
     cap = 512 * 1024 * 1024
     if sys.platform != "win32":
         import resource
-        resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
+
+        res = resource.RLIMIT_DATA if sys.platform == "darwin" else resource.RLIMIT_AS
+        try:
+            _soft, hard = resource.getrlimit(res)
+            effective_hard = hard if hard != resource.RLIM_INFINITY and hard < cap else cap
+            resource.setrlimit(res, (min(cap, effective_hard), hard if hard != resource.RLIM_INFINITY else cap))
+        except (ValueError, OSError):
+            pass
         return cap
     import ctypes
     from ctypes import wintypes

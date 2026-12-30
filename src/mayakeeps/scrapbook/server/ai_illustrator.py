@@ -1,4 +1,4 @@
-"""Multi-provider (Gemini & OpenAI) personal illustrator for Keepsake scrapbook pages."""
+"""Multi-provider (OpenAI, Gemini & ChatGPT Plan) personal illustrator for Keepsake scrapbook pages."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import base64
 import json
 import os
 import re
+import time
 from typing import Any
 
 import httpx
@@ -124,6 +125,25 @@ PROVIDER_CATALOG: dict[str, Any] = {
     ],
 }
 
+# Keep saved *_sub identifiers compatible. Authentication never establishes free usage.
+for _kind, _id, _base, _label in (
+    ("text_models", "gemini-sub-plan", "gemini-2.5-flash", "Google account"),
+    ("image_models", "gemini-sub-image", "gemini-nano-banana-2.1", "Google account"),
+):
+    if _base == "gemini-2.5-flash":
+        from ...usage import lookup_pricing
+        _in, _, _out = lookup_pricing("gemini", _base)[0]
+        _entry = dict(provider="gemini", name="Gemini 2.5 Flash", input_per_1m_usd=_in,
+                      output_per_1m_usd=_out, est_per_day_usd=(1500 * _in + 500 * _out) / 1e6)
+    else:
+        _entry = next(m for m in PROVIDER_CATALOG[_kind] if m["id"] == _base)
+    PROVIDER_CATALOG[_kind].append({
+        **_entry, "provider": _entry["provider"] + "_sub", "id": _id,
+        "name": f"{_entry['name']} · {_label}", "billing": "unverified",
+        "desc": "Estimated API rates. Check your provider for actual charges and eligibility.",
+    })
+
+
 PRICING = {
     "text_model": TEXT_MODEL,
     "image_model": IMAGE_MODEL,
@@ -178,6 +198,11 @@ STYLE_VIBES: dict[str, dict[str, str]] = {
 }
 
 
+def _get_gemini_headers() -> dict[str, str]:
+    key = _get_gemini_key()
+    return {"x-goog-api-key": key} if key else {}
+
+
 def _get_gemini_key() -> str:
     try:
         from ... import gemini as mk_gemini
@@ -202,6 +227,19 @@ def has_openai_key() -> bool:
     return bool(_get_openai_key())
 
 
+def _get_gemini_oauth_headers() -> dict[str, str]:
+    from ... import gemini as mk_gemini
+    return mk_gemini.oauth_headers()
+
+
+def has_gemini_subscription() -> bool:
+    try:
+        from ... import gemini as mk_gemini
+        return bool(mk_gemini.has_oauth())
+    except Exception:
+        return False
+
+
 def has_chatgpt_plan() -> bool:
     try:
         from ... import chatgpt as maya_chatgpt
@@ -210,6 +248,149 @@ def has_chatgpt_plan() -> bool:
         return bool(st.get("connected") and st.get("plan_enabled") and not st.get("reauth_required"))
     except Exception:
         return False
+
+
+def get_provider_auth_summary() -> dict[str, dict[str, Any]]:
+    """Return live auth mode (API key vs Account/OAuth) for OpenAI, Gemini, and ChatGPT."""
+    out: dict[str, dict[str, Any]] = {
+        "openai": {"connected": has_openai_key(), "auth_mode": "api_key" if has_openai_key() else "", "source": "", "email": ""},
+        "gemini": {"connected": False, "auth_mode": "", "source": "", "email": "", "oauth_configured": False, "adc_available": False},
+        "gemini_sub": {"connected": False, "auth_mode": "", "source": "", "email": "", "oauth_configured": False, "adc_available": False},
+        "chatgpt": {"connected": False, "auth_mode": "", "source": "", "email": ""},
+    }
+    try:
+        from ... import openai_api as mk_oai
+        st = mk_oai.status()
+        out["openai"] = {
+            "connected": bool(st.get("connected")),
+            "auth_mode": "api_key" if st.get("connected") else "",
+            "source": st.get("source", ""),
+            "email": "",
+        }
+    except Exception:
+        pass
+    from ... import gemini
+    st = gemini.status()
+    features = {"oauth_configured": st["oauth_configured"], "adc_available": st.get("adc_available", False)}
+    out["gemini"] = {
+        **features,
+        "connected": st["key_available"],
+        "auth_mode": "api_key" if st["key_available"] else "",
+        "source": "env" if st["env_var"] else "saved" if st["key_saved"] else "",
+        "email": "",
+    }
+    out["gemini_sub"] = {
+        **features,
+        "connected": st["oauth_connected"],
+        "auth_mode": "oauth" if st["oauth_connected"] else "",
+        "source": "oauth" if st["oauth_connected"] else "",
+        "email": st["oauth_email"],
+        "login": st["login"],
+    }
+    try:
+        from ... import chatgpt as mk_cg
+        st = mk_cg.status()
+        connected = bool(st.get("connected") and st.get("plan_enabled") and not st.get("reauth_required"))
+        out["chatgpt"] = {
+            "login": st.get("login"),
+            "connected": connected,
+            "auth_mode": "oauth" if connected else "",
+            "source": "oauth" if connected else "",
+            "email": st.get("email", ""),
+        }
+    except Exception:
+        pass
+    return out
+
+
+def _estimate_text_model_entry(provider: str, model_id: str, name: str) -> dict[str, Any]:
+    existing = next(
+        (m for m in PROVIDER_CATALOG["text_models"] if m["id"] == model_id and m["provider"] == provider),
+        None,
+    )
+    if existing:
+        return dict(existing)
+    from ... import usage as mk_usage
+    rates, mode = mk_usage.lookup_pricing(provider, model_id)
+    in_m, _, out_m = rates if rates else (0.50, 0.125, 2.00)
+    est_day = 0.0 if mode == "subscription" else round((1500 * in_m + 500 * out_m) / 1_000_000.0, 5)
+    return {
+        "provider": provider,
+        "id": model_id,
+        "name": name or model_id,
+        "desc": f"Verified {provider.title()} journal analysis model",
+        "input_per_1m_usd": in_m,
+        "output_per_1m_usd": out_m,
+        "est_per_day_usd": est_day,
+    }
+
+
+def verify_scrapbook_provider(provider: str) -> dict[str, Any]:
+    """Verify live connectivity and return ONLY context-appropriate Keepsake text & image models."""
+    prov = (provider or "").strip().lower()
+    if prov not in ("openai", "gemini", "gemini_sub", "chatgpt"):
+        return {"ok": False, "provider": prov, "error": f"Unsupported scrapbook provider '{prov}'."}
+
+    if prov == "gemini_sub":
+        t0 = time.monotonic()
+        try:
+            headers = _get_gemini_oauth_headers()
+            r = httpx.get("https://generativelanguage.googleapis.com/v1beta/models", headers=headers, timeout=15.0)
+            if r.status_code >= 400:
+                return {"ok": False, "provider": prov, "latency_ms": int((time.monotonic() - t0) * 1000), "error": f"Google account auth failed ({r.status_code}).", "text_models": [], "image_models": []}
+            return {
+                "ok": True,
+                "provider": prov,
+                "latency_ms": int((time.monotonic() - t0) * 1000),
+                "text_models": [m for m in PROVIDER_CATALOG["text_models"] if m["provider"] == "gemini_sub"],
+                "image_models": [m for m in PROVIDER_CATALOG["image_models"] if m["provider"] == "gemini_sub"],
+            }
+        except Exception as exc:
+            return {"ok": False, "provider": prov, "latency_ms": int((time.monotonic() - t0) * 1000), "error": str(exc), "text_models": [], "image_models": []}
+
+    from ... import providers as mk_providers
+
+    res = mk_providers.verify_provider(prov, key_only=True)
+    if not res.get("ok"):
+        return {
+            "ok": False,
+            "provider": prov,
+            "latency_ms": res.get("latency_ms", 0),
+            "error": res.get("error", "Connection failed."),
+            "text_models": [],
+            "image_models": [],
+        }
+
+    # Text models: merge curated Keepsake text models with verified live chat models (no audio/embed/image models)
+    if prov == "chatgpt":
+        text_models = [m for m in PROVIDER_CATALOG["text_models"] if m["provider"] == prov]
+    else:
+        seen_t: set[str] = set()
+        text_models = []
+        for m in res.get("models") or []:
+            mid = m.get("id") or ""
+            if not mid or mid in seen_t:
+                continue
+            seen_t.add(mid)
+            text_models.append(_estimate_text_model_entry(prov, mid, m.get("name") or mid))
+        if not text_models:
+            text_models = [m for m in PROVIDER_CATALOG["text_models"] if m["provider"] == prov]
+
+    # Image models: strictly image-generation models supported by Keepsake's sticker pipeline
+    image_models = []
+    for m in PROVIDER_CATALOG["image_models"]:
+        if m["provider"] != prov:
+            continue
+        item = dict(m)
+        image_models.append(item)
+
+    return {
+        "ok": True,
+        "provider": prov,
+        "latency_ms": res.get("latency_ms", 0),
+        "text_models": text_models,
+        "image_models": image_models,
+    }
 
 
 def _maya_chatgpt_model() -> str:
@@ -222,16 +403,28 @@ def _maya_chatgpt_model() -> str:
         return "gpt-5.6-sol"
 
 
+def _prefers_account(provider: str) -> bool:
+    if provider != "gemini":
+        return False
+    from ... import gemini
+    return gemini.status()["auth_mode"] == "oauth"
+
+
 def resolve_ai_settings(saved: dict[str, str] | None = None) -> dict[str, str]:
     s = dict(DEFAULT_AI_SETTINGS)
     # Auto-adapt defaults to whichever provider the user actually connected.
-    if not saved:
-        if has_chatgpt_plan() and not has_openai_key():
+    if not saved and not has_openai_key():
+        if _prefers_account("gemini") and has_gemini_subscription():
+            s["text_provider"] = "gemini_sub"
+            s["text_model"] = "gemini-sub-plan"
+            s["image_provider"] = "gemini_sub"
+            s["image_model"] = "gemini-sub-image"
+        elif has_chatgpt_plan():
             s["text_provider"] = "chatgpt"
             s["text_model"] = "chatgpt-plan"
             s["image_provider"] = "chatgpt"
             s["image_model"] = "chatgpt-image"
-        elif not has_openai_key() and has_gemini_key():
+        elif has_gemini_key() and not _prefers_account("gemini"):
             s["text_provider"] = "gemini"
             s["text_model"] = "gemini-4-hydrogen"
             s["image_provider"] = "gemini"
@@ -247,8 +440,10 @@ def get_active_pricing(settings: dict[str, str] | None = None) -> dict[str, Any]
     s = resolve_ai_settings(settings)
     tm = next(
         (m for m in PROVIDER_CATALOG["text_models"] if m["id"] == s["text_model"]),
-        PROVIDER_CATALOG["text_models"][0],
+        None,
     )
+    if tm is None:
+        tm = _estimate_text_model_entry(s["text_provider"], s["text_model"], s["text_model"])
     im = next(
         (m for m in PROVIDER_CATALOG["image_models"] if m["id"] == s["image_model"]),
         PROVIDER_CATALOG["image_models"][0],
@@ -443,10 +638,34 @@ async def analyze_journal_day(
             data = resp.json()
         raw_text = (data.get("choices") or [{}])[0].get("message", {}).get("content") or "{}"
         usage_raw = data.get("usage") or {}
+    elif provider == "gemini_sub" or model.startswith(("gemini-2", "gemma-")):
+        auth_headers = _get_gemini_oauth_headers() if provider == "gemini_sub" else _get_gemini_headers()
+        if not auth_headers:
+            raise RuntimeError("Connect a Gemini API key or choose a Google account model.")
+        gem_model = "gemini-2.5-flash" if provider == "gemini_sub" else model
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{gem_model}:generateContent"
+        async with httpx.AsyncClient(timeout=90.0) as client:
+            resp = await client.post(
+                url,
+                headers={**auth_headers, "Content-Type": "application/json"},
+                json={
+                    "systemInstruction": {"parts": [{"text": system_instruction}]},
+                    "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+                    "generationConfig": {"responseMimeType": "application/json"},
+                },
+            )
+            if resp.status_code >= 400:
+                raise RuntimeError(f"Gemini analysis failed (HTTP {resp.status_code}). Check your selected credential.")
+            data = resp.json()
+        parts = (
+            ((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+        )
+        raw_text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip() or "{}"
+        usage_raw = data.get("usageMetadata") or {}
     else:
-        api_key = _get_gemini_key()
-        if not api_key:
-            raise RuntimeError("GEMINI_API_KEY is not configured in the environment.")
+        auth_headers = _get_gemini_headers()
+        if not auth_headers:
+            raise RuntimeError("GEMINI_API_KEY (or Google sign-in) is not configured.")
         payload = {
             "model": model,
             "system_instruction": system_instruction,
@@ -458,14 +677,14 @@ async def analyze_journal_day(
             resp = await client.post(
                 GEMINI_INTERACTIONS_URL,
                 headers={
-                    "x-goog-api-key": api_key,
+                    **auth_headers,
                     "Api-Revision": API_REVISION,
                     "Content-Type": "application/json",
                 },
                 json=payload,
             )
             if resp.status_code >= 400:
-                raise RuntimeError(f"Gemini analysis failed ({resp.status_code}): {resp.text[:400]}")
+                raise RuntimeError(f"Gemini analysis failed (HTTP {resp.status_code}). Check your Gemini credentials or model.")
             data = resp.json()
         raw_text = _extract_interaction_text(data)
         usage_raw = data.get("usage") or {}
@@ -601,10 +820,11 @@ async def generate_sticker_png(
         raw_img = base64.b64decode(b64)
         return make_diecut_sticker(raw_img)
 
-    # Gemini image generation
-    api_key = _get_gemini_key()
-    if not api_key:
-        raise RuntimeError("GEMINI_API_KEY is not configured in the environment.")
+    # Gemini image generation (API or Google account)
+    auth_headers = _get_gemini_oauth_headers() if provider == "gemini_sub" else _get_gemini_headers()
+    if not auth_headers:
+        raise RuntimeError("GEMINI_API_KEY (or Google sign-in) is not configured.")
+    effective_gem_img_model = "gemini-nano-banana-2.1" if provider == "gemini_sub" else model
 
     full_prompt = (
         f"{vibe_cfg['prompt']}.{mood_clause} "
@@ -615,7 +835,7 @@ async def generate_sticker_png(
     )
 
     payload = {
-        "model": model,
+        "model": effective_gem_img_model,
         "input": full_prompt,
         "store": False,
         "response_modalities": ["image"],
@@ -631,14 +851,14 @@ async def generate_sticker_png(
         resp = await client.post(
             GEMINI_INTERACTIONS_BETA_URL,
             headers={
-                "x-goog-api-key": api_key,
+                **auth_headers,
                 "Api-Revision": API_REVISION,
                 "Content-Type": "application/json",
             },
             json=payload,
         )
         if resp.status_code >= 400:
-            raise RuntimeError(f"Gemini image generation failed ({resp.status_code}): {resp.text[:400]}")
+            raise RuntimeError(f"Gemini image generation failed (HTTP {resp.status_code}). Check your Gemini credentials or model.")
         data = resp.json()
 
     raw_img = _extract_interaction_image(data)

@@ -8,8 +8,9 @@ on:
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
         python-version: ["3.11", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
@@ -21,3 +22,63 @@ jobs:
         run: python -m pip install --upgrade pip && pip install -e ".[dev]"
       - name: Run tests
         run: pytest -v
+
+  desktop-and-scrapbook:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax-check Electron desktop widget shell
+        run: |
+          node --check desktop/main.js
+          node --check desktop/preload.js
+      - name: Type-check and build Keepsake Scrapbook frontend
+        working-directory: src/mayakeeps/scrapbook/web
+        run: npm ci && npx tsc --noEmit && npm run build
+
+  build-desktop-installers:
+    needs: [test, desktop-and-scrapbook]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: macos
+            script: dist:mac
+            artifact_paths: |
+              desktop/dist/*.dmg
+              desktop/dist/*.zip
+          - os: windows-latest
+            platform: windows
+            script: dist:win
+            artifact_paths: |
+              desktop/dist/*.exe
+          - os: ubuntu-latest
+            platform: linux
+            script: dist:linux
+            artifact_paths: |
+              desktop/dist/*.AppImage
+              desktop/dist/*.deb
+    runs-on: ${{ matrix.os }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install desktop shell dependencies
+        working-directory: desktop
+        run: npm install
+      - name: Build native desktop widget installer (${{ matrix.platform }})
+        working-directory: desktop
+        run: npm run ${{ matrix.script }}
+      - name: Upload native installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mayakeeps-widget-${{ matrix.platform }}
+          path: ${{ matrix.artifact_paths }}
+          if-no-files-found: error
+          retention-days: 14

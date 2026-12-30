@@ -1,0 +1,36 @@
+import{c as d,b as v,j as e,C,r as k,d as w}from"./Connections-CydPfxFY.js";/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const A=d("Boxes",[["path",{d:"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z",key:"lc1i9w"}],["path",{d:"m7 16.5-4.74-2.85",key:"1o9zyk"}],["path",{d:"m7 16.5 5-3",key:"va8pkn"}],["path",{d:"M7 16.5v5.17",key:"jnp8gn"}],["path",{d:"M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z",key:"8zsnat"}],["path",{d:"m17 16.5-5-3",key:"8arw3v"}],["path",{d:"m17 16.5 4.74-2.85",key:"8rfmw"}],["path",{d:"M17 16.5v5.17",key:"k6z78m"}],["path",{d:"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z",key:"1xygjf"}],["path",{d:"M12 8 7.26 5.15",key:"1vbdud"}],["path",{d:"m12 8 4.74-2.85",key:"3rx089"}],["path",{d:"M12 13.5V8",key:"1io7kd"}]]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const S=d("Brain",[["path",{d:"M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z",key:"l5xja"}],["path",{d:"M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z",key:"ep3f8r"}],["path",{d:"M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4",key:"1p4c4q"}],["path",{d:"M17.599 6.5a3 3 0 0 0 .399-1.375",key:"tmeiqw"}],["path",{d:"M6.003 5.125A3 3 0 0 0 6.401 6.5",key:"105sqy"}],["path",{d:"M3.477 10.896a4 4 0 0 1 .585-.396",key:"ql3yin"}],["path",{d:"M19.938 10.5a4 4 0 0 1 .585.396",key:"1qfode"}],["path",{d:"M6 18a4 4 0 0 1-1.967-.516",key:"2e4loj"}],["path",{d:"M19.967 17.484A4 4 0 0 1 18 18",key:"159ez6"}]]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const N=d("ChartNoAxesColumn",[["line",{x1:"18",x2:"18",y1:"20",y2:"10",key:"1xfpm4"}],["line",{x1:"12",x2:"12",y1:"20",y2:"4",key:"be30l9"}],["line",{x1:"6",x2:"6",y1:"20",y2:"14",key:"1r4le6"}]]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const R=d("Cpu",[["rect",{width:"16",height:"16",x:"4",y:"4",rx:"2",key:"14l7u7"}],["rect",{width:"6",height:"6",x:"9",y:"9",rx:"1",key:"5aljv4"}],["path",{d:"M15 2v2",key:"13l42r"}],["path",{d:"M15 20v2",key:"15mkzm"}],["path",{d:"M2 15h2",key:"1gxd5l"}],["path",{d:"M2 9h2",key:"1bbxkp"}],["path",{d:"M20 15h2",key:"19e6y8"}],["path",{d:"M20 9h2",key:"19tzq7"}],["path",{d:"M9 2v2",key:"165o2o"}],["path",{d:"M9 20v2",key:"i2bqo8"}]]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const P=d("Mic",[["path",{d:"M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z",key:"131961"}],["path",{d:"M19 10v2a7 7 0 0 1-14 0v-2",key:"1vc78b"}],["line",{x1:"12",x2:"12",y1:"19",y2:"22",key:"x3vr5v"}]]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const q=d("Palette",[["circle",{cx:"13.5",cy:"6.5",r:".5",fill:"currentColor",key:"1okk4w"}],["circle",{cx:"17.5",cy:"10.5",r:".5",fill:"currentColor",key:"f64h9f"}],["circle",{cx:"8.5",cy:"7.5",r:".5",fill:"currentColor",key:"fotxhn"}],["circle",{cx:"6.5",cy:"12.5",r:".5",fill:"currentColor",key:"qy21gx"}],["path",{d:"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z",key:"12rzf8"}]]);/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const z=d("Plug",[["path",{d:"M12 22v-5",key:"1ega77"}],["path",{d:"M9 8V2",key:"14iosj"}],["path",{d:"M15 8V2",key:"18g5xt"}],["path",{d:"M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z",key:"osxo6l"}]]),E=[["providers","AI providers",z],["models","Models",R],["voice","Voice",P],["integrations","Integrations",A],["privacy","Memory & privacy",S],["appearance","Appearance",q],["usage","Usage",N]],m={cursor:"Cursor",antigravity:"Google Antigravity",claude:"Claude Desktop",vscode:"VS Code"},V={tasks:"Read tasks",memory:"Read memories and profile",journal:"Read recent journal",writes:"Add tasks and notes"};function _({id:a,state:o,refresh:x}){const c=o.grants[a],[r,y]=k.useState(c||["tasks"]),[h,n]=k.useState(""),[s,i]=k.useState(""),[p,g]=k.useState(!1);async function M(t){g(!0),i(""),n("");try{const{token:l}=await w("/api/mcp/grants/"+a,{scopes:t?[]:r});if(t)n("Access revoked.");else{const u=o.snippets[a==="vscode"?"vscode_copilot":"claude_desktop_and_cursor"].replace("<PASTE_MAYAKEEPS_MCP_TOKEN>",l);try{await navigator.clipboard.writeText(u),n("Copied. Replace the previous configuration in "+m[a]+".")}catch{i(u),n("Copy the configuration below. It contains your private token.")}}x()}catch(l){n(String(l))}finally{g(!1)}}const j=o.audit_log.filter(t=>t.server===a).slice(0,3);return e.jsxs("details",{className:"setup-box",children:[e.jsxs("summary",{children:[e.jsx("b",{children:m[a]})," · ",c?o.server.enabled?"Access granted":"Paused":"Set up"]}),e.jsxs("p",{className:"muted",children:["Merge the copied ",a==="vscode"?"servers":"mcpServers"," entry into ",m[a],"’s MCP configuration, then restart the client. The JSON includes a private token. Replacing it revokes the previous token."]}),e.jsx("div",{className:"row",children:Object.entries(V).map(([t,l])=>e.jsxs("label",{children:[e.jsx("input",{type:"checkbox",checked:r.includes(t),disabled:p||t==="writes"&&!o.server.allow_writes,onChange:f=>y(f.target.checked?[...r,t]:r.filter(u=>u!==t))}),l]},t))}),e.jsxs("div",{className:"row",children:[e.jsx("button",{disabled:p||!r.length||!o.server.enabled,className:"small primary",onClick:()=>M(!1),children:c?"Replace and copy JSON":"Grant and copy JSON"}),c&&e.jsx("button",{className:"small danger",disabled:p,onClick:()=>M(!0),children:"Revoke"})]}),e.jsx("div",{role:"status",className:"muted",children:h}),s&&e.jsx("textarea",{readOnly:!0,value:s,"aria-label":"Private MCP configuration",onFocus:t=>t.target.select()}),j.map((t,l)=>e.jsxs("div",{className:"muted",children:[t.ts," · ",t.tool," · ",t.ok?"Allowed":"Denied"]},l))]})}let b=()=>{};function I(a,o,x){b();const c=v(document.getElementById("settings-tabs")),r=v(document.getElementById("connections")),y=v(document.getElementById("integrations"));b=()=>{c.unmount(),r.unmount(),y.unmount()};function h(n){c.render(E.map(([s,i,p])=>e.jsxs("button",{"aria-pressed":s===n,onClick:()=>{o(s),s!=="usage"&&h(s)},children:[e.jsx(p,{size:16}),i]},s)))}return h(a),r.render(e.jsx(C,{onChange:x})),(n,s)=>y.render(Object.keys(m).map(i=>e.jsx(_,{id:i,state:n,refresh:s},i)))}export{I as mountSettings};

@@ -36,6 +36,7 @@ DDL = [
         in_reply_to_message_id INTEGER REFERENCES messages(id)
     )""",
     "CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id)",
+    "CREATE INDEX IF NOT EXISTS idx_messages_created_at ON messages(created_at)",
     """CREATE TABLE IF NOT EXISTS attachment_conversation (
         singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
         session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE
@@ -126,17 +127,26 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+_initialized_dbs: set[Path] = set()
+
+
 def get_conn(path: Optional[Path] = None) -> sqlite3.Connection:
     db_path = Path(path) if path is not None else config.DB_PATH
+    resolved = db_path.resolve()
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path, timeout=15.0)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
-    for stmt in DDL:
-        conn.execute(stmt)
-    conn.execute("INSERT OR IGNORE INTO schema_version(version) VALUES (?)", (SCHEMA_VERSION,))
-    conn.commit()
+    conn.execute("PRAGMA temp_store=MEMORY")
+    conn.execute("PRAGMA cache_size=-8000")
+    if resolved not in _initialized_dbs or not db_path.exists():
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=NORMAL")
+        for stmt in DDL:
+            conn.execute(stmt)
+        conn.execute("INSERT OR IGNORE INTO schema_version(version) VALUES (?)", (SCHEMA_VERSION,))
+        conn.commit()
+        _initialized_dbs.add(resolved)
     return conn
 
 
