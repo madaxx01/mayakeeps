@@ -258,7 +258,8 @@ def test_mcp_hardening_empty_token_and_stdio_resolution(tmp_path, monkeypatch):
     monkeypatch.setattr(mcp_bridge.shutil, "which", lambda cmd: r"C:\Program Files\nodejs\npx.cmd" if cmd == "npx" else None)
     assert mcp_bridge._resolve_stdio_executable("npx") == r"C:\Program Files\nodejs\npx.cmd"
 
-    # Symlink/shim resolving to a blocked shell binary is still rejected
-    monkeypatch.setattr(mcp_bridge.shutil, "which", lambda _cmd: r"C:\Windows\System32\cmd.exe")
-    with pytest.raises(mcp_bridge.McpError):
-        mcp_bridge._resolve_stdio_executable("safe-alias")
+    # Symlink/shim resolving to a blocked shell binary is rejected on both Windows and POSIX
+    for bad_target in (r"C:\Windows\System32\cmd.exe", "/bin/bash"):
+        monkeypatch.setattr(mcp_bridge.shutil, "which", lambda _cmd, t=bad_target: t)
+        with pytest.raises(mcp_bridge.McpError):
+            mcp_bridge._resolve_stdio_executable("safe-alias")

@@ -681,11 +681,17 @@ def handle_jsonrpc(message: dict[str, Any], *, token: str = "") -> dict[str, Any
 # Part B: MayaKeeps as an MCP Client (Control External MCP Servers / Agents)
 # =============================================================================
 
+def _executable_basename(path_str: str) -> str:
+    """Extract executable filename across both POSIX and Windows path separators."""
+    parts = [p for p in re.split(r"[/\\]+", (path_str or "").strip()) if p]
+    return parts[-1].lower() if parts else ""
+
+
 def _validate_stdio_command(command: str, args: list[str]) -> None:
     cmd = (command or "").strip()
     if not cmd or any(ch in cmd for ch in ("\x00", "\n", "\r")):
         raise McpError("Invalid MCP stdio command.")
-    base = Path(cmd).name.lower()
+    base = _executable_basename(cmd)
     if base in _BLOCKED_SHELL_BINS:
         raise McpError(
             f"Direct shell interpreter '{base}' is blocked for MCP servers. "
@@ -724,9 +730,15 @@ def _resolve_stdio_executable(command: str) -> str:
     """Resolve stdio command across platforms (e.g., npx -> npx.cmd on Windows)."""
     resolved = shutil.which(command)
     if resolved:
-        if Path(resolved).name.lower() in _BLOCKED_SHELL_BINS:
+        candidates = {_executable_basename(resolved)}
+        try:
+            candidates.add(_executable_basename(str(Path(resolved).resolve())))
+        except OSError:
+            pass
+        blocked = candidates & _BLOCKED_SHELL_BINS
+        if blocked:
             raise McpError(
-                f"Direct shell interpreter '{Path(resolved).name}' is blocked for MCP servers."
+                f"Direct shell interpreter '{next(iter(blocked))}' is blocked for MCP servers."
             )
         return resolved
     return command
